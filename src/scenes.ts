@@ -1,6 +1,6 @@
 import type { ActiveReport } from "./report.js";
 import { at, canvas, type Frame, type Viewport } from "./frame.js";
-import { captions, months, fmt, short, pct, label } from "./format.js";
+import { dayCount, captions, months, fmt, short, pct, label } from "./format.js";
 const digits = [
   "75557",
   "13117",
@@ -42,7 +42,7 @@ const intro: Draw = ({ put, mid, type }, report, t) => {
   mid(12, "Y O U R   Y E A R   I N   A I", "text");
   const p = ease((t - 0.45) / 1.65);
   mid(15, fmt(total * p) + " tokens", "orange");
-  mid(17, fmt(days * p) + " active days", "mint");
+  mid(17, dayCount(Math.round(days * p), true), "mint");
   type(20, cache, 1.85, "muted");
 };
 const rhythm: Draw = ({ put, mid, type }, report, t) => {
@@ -67,9 +67,13 @@ const rhythm: Draw = ({ put, mid, type }, report, t) => {
   });
   mid(15, "· no record     ░▒▓█ token volume     █ longest streak", "muted");
   put(49, 15, "█", "orange");
-  if (t < 2.12) mid(18, (timeline[cutoff - 1]?.active ?? 0) + " active days", "mint");
+  if (t < 2.12) mid(18, dayCount(timeline[cutoff - 1]?.active ?? 0, true), "mint");
   else {
-    mid(18, Math.round(streak.days * ease((t - 2.12) / 0.48)) + " DAYS IN A ROW", "orange");
+    mid(
+      18,
+      dayCount(Math.round(streak.days * ease((t - 2.12) / 0.48))).toUpperCase() + " IN A ROW",
+      "orange",
+    );
     type(20, label(streak.start) + " — " + label(streak.end), 2.38, "text");
   }
 };
@@ -122,13 +126,12 @@ const companions: Draw = ({ put, bar, mid, type }, report, t) => {
     bar(20, y, Math.max(0.15, (44 * num) / at(ranking, 0)[1]), c);
     put(66, y, String(num).padStart(3), "text");
   });
-  mid(19, current.multi + " days with more than one agent", "text");
+  mid(19, dayCount(current.multi) + " with more than one agent", "text");
   if (n === timeline.length) type(21, leader, 3.12, "mint");
 };
 const personality: Draw = ({ put, mid, type }, report, t) => {
-  const { title, streak } = report.json;
-  const { accelerator, unstoppable } = report.insights;
-  const { ratio, leader } = captions(report);
+  const { title } = report.json;
+  const { evidence } = captions(report);
   const rocket = [
     "       /\\       ",
     "      /  \\      ",
@@ -155,13 +158,7 @@ const personality: Draw = ({ put, mid, type }, report, t) => {
       );
   if (t > 0.75) {
     mid(16, title.toUpperCase().split("").join(" "), "orange");
-    type(18, accelerator ? ratio : leader, 1.05, "text");
-    type(
-      20,
-      (unstoppable ? "THE UNSTOPPABLE   /   " : "Longest streak   /   ") + streak.days + " days",
-      1.88,
-      "mint",
-    );
+    type(18, evidence, 1.05, "mint");
   }
 };
 const summary: Draw = ({ put, mid, type }, report, t) => {

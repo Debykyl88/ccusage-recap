@@ -12,7 +12,7 @@
      Longest streak                        2 days   /   FEB 29 — MAR 01
      Peak day                                          MAR 01   /   100
      Top agent                              codex on 2 of 2 active days
-     Multiple agents                                             1 days
+     Multiple agents                                              1 day
 
 
                    █

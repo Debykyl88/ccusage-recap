@@ -3,6 +3,12 @@ type Day = Readonly<{ date: string; tokens: number; agents: readonly string[] }>
 export type DailyRecord = Day & { readonly cache: number | null };
 type Rank = readonly [name: string, days: number];
 type Streak = Readonly<{ days: number; start: string; end: string }>;
+type Title =
+  | "The Accelerator"
+  | "The Unstoppable"
+  | "The Multitasker"
+  | "The Explorer"
+  | "Year in Code";
 type Summary = Period &
   Readonly<{
     days: number;
@@ -11,7 +17,7 @@ type Summary = Period &
     multi: number;
     ranking: readonly Rank[];
     sums: readonly number[];
-    title: string;
+    title: Title;
     data: readonly Day[];
   }>;
 type TimelineDay = Readonly<{
@@ -33,8 +39,6 @@ type Insights = Readonly<{
   multiplier: number | null;
   peakShare: number;
   recent: Readonly<{ from: number; to: number; share: number }> | null;
-  unstoppable: boolean;
-  accelerator: boolean;
 }>;
 export type ActiveReport = Readonly<{
   json: Summary & { readonly peak: string; readonly streak: Streak };
@@ -113,7 +117,7 @@ export function report(rows: readonly DailyRecord[], { year, end }: Period): Rep
         : ranking.length >= 3
           ? "The Explorer"
           : "Year in Code";
-  const summary = {
+  const summary: Omit<Summary, "data"> = {
     year,
     end,
     days,
@@ -135,12 +139,12 @@ export function report(rows: readonly DailyRecord[], { year, end }: Period): Rep
     .map((d) => d.tokens)
     .filter(Boolean)
     .sort((a, b) => a - b);
+  // Nearest-rank quartiles use one-based ranks. Ties keep the same shade.
+  const thresholds = [0.25, 0.5, 0.75].map((q) => levels[Math.ceil(q * levels.length) - 1] ?? 0);
   const timeline = history.map((entry, i) => {
     const d = data[i];
     if (!d) throw Error("Missing calendar day");
-    const intensity = [0.25, 0.5, 0.75].filter(
-      (n) => d.tokens > (levels[Math.floor(n * levels.length)] ?? 0),
-    ).length;
+    const intensity = thresholds.filter((threshold) => d.tokens > threshold).length;
     return {
       ...entry,
       date: d.date,
@@ -160,11 +164,9 @@ export function report(rows: readonly DailyRecord[], { year, end }: Period): Rep
       max,
       first,
       multiplier,
-      accelerator,
-      unstoppable,
       peakShare: max / total,
       recent:
-        last > 2
+        last >= 2
           ? {
               from: last - 2,
               to: last - 1,

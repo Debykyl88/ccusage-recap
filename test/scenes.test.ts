@@ -89,3 +89,41 @@ test("right from the final card wraps to the intro even when paused", () => {
   player.advance(2);
   expect(player.frame()).toEqual(start);
 });
+
+test("four distinct active days occupy all four intensity bands before the streak highlight", () => {
+  const daily = [1, 2, 3, 4].map((n) => ({
+    period: "2024-01-0" + n,
+    totalTokens: n,
+    agents: [{ agent: "codex", totalTokens: n }],
+  }));
+  const sample = report(parseDaily(JSON.stringify({ daily }), period), period);
+  const rhythm = scenes.find((s) => s.id === "rhythm");
+  if (!sample.insights || !rhythm) throw Error("Missing calendar");
+  const frame = rhythm.render(sample, 0.4, viewport);
+  expect(
+    frame
+      .slice(7, 11)
+      .map((row) => row[13]?.[1])
+      .join(""),
+  ).toBe("░▒▓█");
+});
+
+test("a partial February reports the two available months and the exact cutoff", () => {
+  const period = { year: 2024, end: "2024-02-19" };
+  const daily = ["2024-01-01", "2024-02-19", "2024-02-20"].map((date) => ({
+    date,
+    totalTokens: 7,
+    agents: [{ agent: "codex", totalTokens: 7 }],
+  }));
+  const sample = report(parseDaily(JSON.stringify({ daily }), period), period);
+  if (!sample.insights) throw Error("Missing data");
+  const evolution = scenes.find((s) => s.id === "evolution");
+  if (!evolution) throw Error("Missing evolution");
+  const text = evolution
+    .render(sample, 0.92, viewport)
+    .map((row) => row.map((cell) => cell[1]).join(""))
+    .join("\n");
+  expect(text).toContain("JAN + FEB accounted for 100.0%");
+  expect(text).toContain("JAN accounted for 50.0%");
+  expect(text).toContain("THROUGH 2024-02-19");
+});
