@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Add 31 new personality titles and 3 achievement-only badges. The original five titles remain available. The same history may now earn a different title.
+- Reveal the winning title with a supporting fact and tagline. The final card shows up to three additional achievements from distinct categories.
+- List every earned achievement in `--static` and `--json`. JSON keeps `title` and adds `personality`, `achievements` and `highlights`. With no activity, `personality` is null and both lists are empty.
+- Document award thresholds, priority and tie handling in the README. All rules use local daily aggregates.
+
 ## 0.1.1
 
 - Show January through December from the first frame of the activity calendar. Future dates appear as faint dots and stay out of statistics and JSON.

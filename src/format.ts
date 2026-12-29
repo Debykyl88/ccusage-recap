@@ -10,7 +10,7 @@ export function dayCount(n: number, active = false) {
   return fmt(n) + (active ? " active" : "") + (n === 1 ? " day" : " days");
 }
 
-function growthLabel(multiplier: number) {
+export function growthLabel(multiplier: number) {
   // Do not imply that a near miss qualifies for The Accelerator.
   if (multiplier < 10 && multiplier.toFixed(1) === "10.0") {
     const precise = multiplier.toFixed(2);
@@ -45,28 +45,20 @@ export function captions({ json, insights }: ActiveReport) {
     ["Multiple agents", dayCount(multi)],
   ];
 
-  const active = dayCount(days, true);
-  const evidence: Record<ActiveReport["json"]["title"], string> = {
-    "The Accelerator": ratio,
-    "The Unstoppable":
-      streak.days +
-      " consecutive active days   /   " +
-      label(streak.start) +
-      " — " +
-      label(streak.end),
-    "The Multitasker": "Multiple agents on " + multi + " of " + active,
-    "The Explorer": ranking.length + " distinct agents across " + active,
-    "Year in Code": active + "   /   " + fmt(total) + (total === 1 ? " token" : " tokens"),
-  };
-  return { facts, ratio, cache, leader, evidence: evidence[json.title] };
+  return { facts, ratio, cache, leader };
 }
 export function plain(report: ActiveReport) {
-  const { year, title, end, ranking } = report.json;
+  const { year, title, end, ranking, personality, achievements } = report.json;
   const { facts, ratio } = captions(report);
   return [
     year + " / " + title + " / through " + end,
     ...facts.map(([k, v]) => k + "  " + v),
     ratio,
     ...ranking.map(([name, n]) => name + "  " + dayCount(n)),
+    ...(personality.evidence === ratio ? [] : [personality.evidence]),
+    personality.tagline,
+    ...(achievements.length
+      ? ["", "Achievements", ...achievements.map((a) => a.name + "  " + a.evidence)]
+      : []),
   ].join("\n");
 }

@@ -137,8 +137,7 @@ const companions: Draw = ({ put, bar, mid, type }, report, t) => {
   if (n === timeline.length) type(21, leader, 3.12, "mint");
 };
 const personality: Draw = ({ put, mid, type }, report, t) => {
-  const { title } = report.json;
-  const { evidence } = captions(report);
+  const { title, personality } = report.json;
   const rocket = [
     "       /\\       ",
     "      /  \\      ",
@@ -165,7 +164,8 @@ const personality: Draw = ({ put, mid, type }, report, t) => {
       );
   if (t > 0.75) {
     mid(16, title.toUpperCase().split("").join(" "), "orange");
-    type(18, evidence, 1.05, "mint");
+    type(18, personality.evidence, 1.05, "mint");
+    type(20, personality.tagline, 2.35, "text");
   }
 };
 const summary: Draw = ({ put, mid, type }, report, t) => {
@@ -191,7 +191,17 @@ const summary: Draw = ({ put, mid, type }, report, t) => {
         );
     });
   }
-  type(20, "$ npx ccusage-recap --year " + year, 1.1, "text");
+  const { highlights, achievements } = report.json;
+  if (!highlights.length) type(20, "$ npx ccusage-recap --year " + year, 1.1, "text");
+  else if (t > 1) {
+    mid(19, "ACHIEVEMENTS UNLOCKED", "muted");
+    highlights.forEach((name, i) => {
+      const award = achievements.find((a) => a.name === name);
+      if (!award || t < 1.15 + i * 0.3) return;
+      put(3, 20 + i, name, "mint");
+      put(73 - award.evidence.length, 20 + i, award.evidence, "text");
+    });
+  }
 };
 
 const definitions: readonly { id: string; heading: string; duration: number; draw: Draw }[] = [

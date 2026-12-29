@@ -1,15 +1,10 @@
+import { awards, type Awards } from "./awards.js";
 export type Period = Readonly<{ year: number; end: string }>;
 type Day = Readonly<{ date: string; tokens: number; agents: readonly string[] }>;
 export type DailyRecord = Day & { readonly cache: number | null };
 type Rank = readonly [name: string, days: number];
-type Streak = Readonly<{ days: number; start: string; end: string }>;
-type Title =
-  | "The Accelerator"
-  | "The Unstoppable"
-  | "The Multitasker"
-  | "The Explorer"
-  | "Year in Code";
-type Summary = Period &
+export type Streak = Readonly<{ days: number; start: string; end: string }>;
+export type Activity = Period &
   Readonly<{
     days: number;
     total: number;
@@ -17,9 +12,9 @@ type Summary = Period &
     multi: number;
     ranking: readonly Rank[];
     sums: readonly number[];
-    title: Title;
     data: readonly Day[];
   }>;
+
 type TimelineDay = Readonly<{
   date: string;
   active: number;
@@ -47,13 +42,17 @@ type Insights = Readonly<{
   recent: Readonly<{ from: number; to: number; share: number }> | null;
 }>;
 export type ActiveReport = Readonly<{
-  json: Summary & { readonly peak: string; readonly streak: Streak };
+  json: Activity & Awards & { readonly peak: string; readonly streak: Streak };
   insights: Insights;
 }>;
 type Report =
   | ActiveReport
   | Readonly<{
-      json: Summary & {
+      json: Activity & {
+        title: "Year in Code";
+        personality: null;
+        achievements: readonly [];
+        highlights: readonly [];
         readonly peak: null;
         readonly streak: null;
         readonly days: 0;
@@ -112,18 +111,8 @@ export function report(rows: readonly DailyRecord[], { year, end }: Period): Rep
     first = sums.findIndex(Boolean);
   const initial = sums[first];
   const multiplier = initial && top > first ? max / initial : null;
-  const accelerator = multiplier !== null && multiplier >= 10;
-  const unstoppable = (streak?.days ?? 0) >= 30;
-  const title = accelerator
-    ? "The Accelerator"
-    : unstoppable
-      ? "The Unstoppable"
-      : multi > days / 3
-        ? "The Multitasker"
-        : ranking.length >= 3
-          ? "The Explorer"
-          : "Year in Code";
-  const summary: Omit<Summary, "data"> = {
+  const summary: Activity = {
+    data,
     year,
     end,
     days,
@@ -132,12 +121,21 @@ export function report(rows: readonly DailyRecord[], { year, end }: Period): Rep
     multi,
     ranking,
     sums,
-    title,
   };
 
   if (!peak || !streak)
     return {
-      json: { ...summary, days: 0, cacheShare: null, peak: null, streak: null, data },
+      json: {
+        ...summary,
+        title: "Year in Code",
+        personality: null,
+        achievements: [],
+        highlights: [],
+        days: 0,
+        cacheShare: null,
+        peak: null,
+        streak: null,
+      },
       insights: null,
     };
   const best = streak;
@@ -163,7 +161,12 @@ export function report(rows: readonly DailyRecord[], { year, end }: Period): Rep
   });
   const last = Number(end.slice(5, 7));
   return {
-    json: { ...summary, peak: peak.date, streak, data },
+    json: {
+      ...summary,
+      ...awards({ activity: summary, streak, levels, cache, multiplier, first, top }),
+      peak: peak.date,
+      streak,
+    },
     insights: {
       timeline,
       weeks,

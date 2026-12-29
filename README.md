@@ -42,6 +42,12 @@ Multiple agents  1 day
 MAR reached 20.0× the volume of FEB
 codex  2 days
 claude  1 day
+That escalated quickly.
+
+Achievements
+The Multitasker  Multiple agents on 1 of 2 active days
+The 10x Developer  MAR reached 20.0× the volume of FEB
+The Friday Deployer  Fridays led with 100 tokens
 ```
 
 ## Playback and privacy
@@ -56,7 +62,63 @@ The calendar shows January through December. Colored squares indicate token volu
 
 Choose a four-digit year from 1000 to 9999. For the current year, statistics and JSON include dates only through today. Other years end on December 31. For `--stdin`, send one JSON document with a `daily` array. Each row needs a calendar date (`period` or `date`, YYYY-MM-DD) and a nonnegative integer `totalTokens`. Include an `agents` breakdown for active dates. Missing cache counts make the cache share unavailable. Empty history succeeds. Invalid input and local scan failures leave stdout empty and return a nonzero status. Use `--json` for machine-readable output even when `--static` is set.
 
-Each day with positive tokens counts once. Agent rankings count active days and can overlap. The animation shows the top four. Cache share is cacheReadTokens divided by totalTokens. The Accelerator requires a later month's volume at least 10 times the first recorded month's. The Unstoppable requires 30 consecutive days. The Multitasker requires multiple agents on more than a third of active days. The Explorer requires three agents. These playful labels describe recorded usage only.
+Each day with positive tokens counts once. Agent rankings count active days and can overlap. The animation shows the top four. Cache share is cacheReadTokens divided by totalTokens.
+
+## Personality and achievements
+
+The first matching title below wins. The rocket scene reveals the title, one supporting fact and a tagline. Other matches become achievements. The final card highlights up to three, skipping repeated categories including the winner’s. For instance, a Tokenmaxxer can show a billion-token day, a streak and monthly growth together.
+
+Use `--static` for the full list. JSON keeps `title` and adds `personality` and `achievements` with a name, evidence and tagline for each award. `highlights` lists names in card order. With no activity the personality is null and both lists are empty.
+
+These are playful descriptions of recorded usage. Token counts include cache reads. A day with multiple agents says nothing about whether they ran simultaneously. The data cannot establish productivity, actual deployments or time spent coding.
+
+<details>
+<summary>Personality rules in priority order</summary>
+
+| Title                   | Recorded activity                                                                             |
+| ----------------------- | --------------------------------------------------------------------------------------------- |
+| The Final Boss          | At least 365 active days                                                                      |
+| The Tokenmaxxer         | Over 10 billion tokens                                                                        |
+| The Token Billionaire   | Over 1 billion tokens on one day                                                              |
+| Touch Grass             | 100 consecutive active days                                                                   |
+| Locked In               | 60 consecutive active days                                                                    |
+| The Hockey Stick        | A later peak month reaches 100× the first active month                                        |
+| We Are So Back          | 7 consecutive active days after a gap of 30+ days between records                             |
+| The Orchestrator        | At least 3 agents on each of 5 or more days                                                   |
+| The Model Tourist       | 5+ agents, each present on fewer than half the active days                                    |
+| The Agent Whisperer     | At least 5 agents                                                                             |
+| The AI Maximalist       | 200+ active days and 3+ agents                                                                |
+| The Cache Me Outside    | At least 99% cache reads                                                                      |
+| The Cache Lord          | Over 95% cache reads and at least 100 million tokens                                          |
+| The Context Hoarder     | Over 1 billion cache-read tokens                                                              |
+| The Side Quest Enjoyer  | 10+ distinct weekends and at least 80% of active days on weekends                             |
+| The Weekend Warrior     | 20+ active days, more than half on weekends                                                   |
+| The Comeback Kid        | Latest completed quarter reaches 10× the preceding nonzero quarter, both in the selected year |
+| The Unhinged            | Peak day reaches 100× the median active day                                                   |
+| The Pivot Master        | At least 3 changes of leader between consecutive months                                       |
+| The Plot Twist          | Different leaders in the first and second halves of the year                                  |
+| The Blitzscaler         | At least 3 consecutive month-to-month doublings from a positive base                          |
+| The Stealth Founder     | No records in January–June and 100+ active days in July–December                              |
+| The Endgame             | As of December, over 75% of tokens in November and December with earlier activity             |
+| The Solo Founder        | One agent and 100+ active days                                                                |
+| The Compounder          | 6 consecutive active months of strictly increasing volume                                     |
+| The Consistency Enjoyer | At least 15 active days in every month                                                        |
+| The Daily Driver        | 250+ active days                                                                              |
+| The Power User          | 200+ active days and at least 1 billion tokens                                                |
+| The Main Character      | 100+ active days, one agent on at least 95%                                                   |
+| The Monogamist          | One agent and 50+ active days                                                                 |
+| The Polyglot            | 3+ agents with 30+ active days each                                                           |
+| The Accelerator         | A later peak month reaches 10× the first active month                                         |
+| The Unstoppable         | 30 consecutive active days                                                                    |
+| The Multitasker         | Multiple agents on more than a third of active days                                           |
+| The Explorer            | At least 3 agents                                                                             |
+| Year in Code            | Fallback for all other active histories                                                       |
+
+Leader changes require a unique leader by active days in each period. Cache awards require cache counts on all active days. Weekends are Saturday and Sunday.
+
+Three additional achievements only appear as badges. **The 10x Developer** uses the Accelerator threshold. **The Burst Mode** requires 10+ active days and at least half the tokens on the five busiest days. **The Friday Deployer** requires Friday to lead all weekdays strictly by total tokens.
+
+</details>
 
 ## Development
 
@@ -74,7 +136,7 @@ npm pack
 
 Packing rebuilds the ESM output from scratch. The installed CLI tests use npm to install the local archive into a temporary directory, so the tests may need registry access. Set `RECAP_NODE` to an absolute Node executable path to run the installed command with another runtime. GitHub Actions checks Node 20 and 26.
 
-The synthetic 2024 text and JSON fixtures came from the JavaScript prototype at `14d64fe`. The text fixture now uses singular day labels for counts of one. The JSON example retains only active dates to keep the baseline readable. Check the ccusage launcher and combined JSON format before upgrading the pinned runtime dependency.
+The synthetic 2024 text and JSON fixtures came from the JavaScript prototype at `14d64fe`. The fixtures also reflect singular day labels and the personality and achievement fields. The JSON example retains only active dates to keep the baseline readable. Check the ccusage launcher and combined JSON format before upgrading the pinned runtime dependency.
 
 ### Check the installed CLI
 
@@ -92,19 +154,19 @@ pnpm exec vitest run test/installed.test.ts -t 'five local sources'
 
 The test packs and installs the CLI in a temporary directory. It sets up an isolated home with synthetic Claude, Codex, Amp, Gemini and Pi logs in UTC. It runs the installed `ccusage-recap --year 2024` unattended in a 76×25 pseudoterminal and compares the result with `--static` and `--json`. No personal logs are needed.
 
-Expect about 26 seconds of playback, plus setup time. Your Year in AI counts up to 195 tokens. Your Rhythm highlights March 3–5. Your Evolution shows March and December tied at 90 tokens each. Your Companions ends with Claude in front. Your Personality explains The Explorer with five distinct agents across six days.
+Expect about 26 seconds of playback, plus setup time. Your Year in AI counts up to 195 tokens. Your Rhythm highlights March 3–5. Your Evolution shows March and December tied at 90 tokens each. Your Companions ends with Claude in front. Your Personality explains The Agent Whisperer with five distinct agents across six days.
 
 After exit, Year in Review should still fit on screen with the following figures.
 
-| 2024 · The Explorer    | Expected result                                                      |
-| ---------------------- | -------------------------------------------------------------------- |
-| Tokens and cache reads | 195 and 20.0%                                                        |
-| Active days            | 6                                                                    |
-| Longest streak         | March 3–5, 3 days                                                    |
-| Peak day               | December 2, 90 tokens                                                |
-| Top agent              | claude on 4 of 6 active days                                         |
-| Multiple agents        | 1 day                                                                |
-| Weekly tokens          | Weeks 1, 9, 10 and 49 show ▃, ▄, ▇ and █. All other weeks are blank. |
+| 2024 · The Agent Whisperer | Expected result                                                      |
+| -------------------------- | -------------------------------------------------------------------- |
+| Tokens and cache reads     | 195 and 20.0%                                                        |
+| Active days                | 6                                                                    |
+| Longest streak             | March 3–5, 3 days                                                    |
+| Peak day                   | December 2, 90 tokens                                                |
+| Top agent                  | claude on 4 of 6 active days                                         |
+| Multiple agents            | 1 day                                                                |
+| Weekly tokens              | Weeks 1, 9, 10 and 49 show ▃, ▄, ▇ and █. All other weeks are blank. |
 
 The test checks for synthetic prompts, paths, project names and costs in the animation, text and JSON. JSON contains personal daily activity and agent names. Review the file before sharing it.
 

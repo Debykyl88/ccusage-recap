@@ -154,3 +154,33 @@ test.each([
     expect(cells.filter((c) => c[1] === "◆")).toHaveLength(progress ? 1 : 0);
   }
 });
+
+test("the last card fits three distinct achievements at 76 columns", () => {
+  const daily = Array.from({ length: 64 }, (_, i) => ({
+    period: new Date(Date.UTC(2024, 9, 1 + i)).toISOString().slice(0, 10),
+    totalTokens: 1_100_000_000,
+    agents: [{ agent: "codex", totalTokens: 1_100_000_000 }],
+  }));
+  daily.unshift({
+    period: "2024-01-01",
+    totalTokens: 100_000_000,
+    agents: [{ agent: "codex", totalTokens: 100_000_000 }],
+  });
+  const sample = report(parseDaily(JSON.stringify({ daily }), period), period);
+  const scene = scenes.find((s) => s.id === "summary");
+  if (!scene || !sample.insights) throw Error("No summary");
+  const lines = scene.render(sample, 1, viewport).map((row) =>
+    row
+      .map((c) => c[1])
+      .join("")
+      .trim()
+      .replace(/ +/g, " "),
+  );
+  expect(lines).toContain("2024 / THE TOKENMAXXER");
+  expect(lines.slice(19, 23)).toEqual([
+    "ACHIEVEMENTS UNLOCKED",
+    "The Token Billionaire 64 days over 1B tokens",
+    "Locked In 64 consecutive active days / OCT 01 — DEC 03",
+    "The Hockey Stick OCT reached 341.0× the volume of JAN",
+  ]);
+});
