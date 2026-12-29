@@ -52,7 +52,9 @@ The installed CLI runs ccusage with `--offline` and `--no-cost`. Installation ma
 
 ## Input and metrics
 
-Choose a four-digit year from 1000 to 9999. The current year ends today and other years end on December 31. For `--stdin`, send one JSON document with a `daily` array. Each row needs a calendar date (`period` or `date`, YYYY-MM-DD) and a nonnegative integer `totalTokens`. Include an `agents` breakdown for active dates. Missing cache counts make the cache share unavailable. Empty history succeeds. Invalid input and local scan failures leave stdout empty and return a nonzero status. Use `--json` for machine-readable output even when `--static` is set.
+The calendar shows January through December. Colored squares indicate token volume and orange diamonds mark your longest streak. Dots indicate days without records. Faint dots mark future dates in terminals that support dim text.
+
+Choose a four-digit year from 1000 to 9999. For the current year, statistics and JSON include dates only through today. Other years end on December 31. For `--stdin`, send one JSON document with a `daily` array. Each row needs a calendar date (`period` or `date`, YYYY-MM-DD) and a nonnegative integer `totalTokens`. Include an `agents` breakdown for active dates. Missing cache counts make the cache share unavailable. Empty history succeeds. Invalid input and local scan failures leave stdout empty and return a nonzero status. Use `--json` for machine-readable output even when `--static` is set.
 
 Each day with positive tokens counts once. Agent rankings count active days and can overlap. The animation shows the top four. Cache share is cacheReadTokens divided by totalTokens. The Accelerator requires a later month's volume at least 10 times the first recorded month's. The Unstoppable requires 30 consecutive days. The Multitasker requires multiple agents on more than a third of active days. The Explorer requires three agents. These playful labels describe recorded usage only.
 
