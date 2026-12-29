@@ -34,7 +34,7 @@ npm pack
 
 Packing rebuilds the ESM output from scratch. The installed CLI tests use npm to install the local archive into a temporary directory, so the tests may need registry access. Set `RECAP_NODE` to an absolute Node executable path to run the installed command with another runtime. GitHub Actions checks Node 20 and 26.
 
-The synthetic 2024 text and JSON fixtures came from the JavaScript prototype at `14d64fe`. The JSON example retains only active dates to keep the baseline readable. Check the ccusage launcher and combined JSON format before upgrading the pinned runtime dependency.
+The synthetic 2024 text and JSON fixtures came from the JavaScript prototype at `14d64fe`. The text fixture now uses singular day labels for counts of one. The JSON example retains only active dates to keep the baseline readable. Check the ccusage launcher and combined JSON format before upgrading the pinned runtime dependency.
 
 ### Check the installed CLI
 

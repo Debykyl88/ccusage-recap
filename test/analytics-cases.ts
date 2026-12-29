@@ -126,6 +126,56 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
       expect(current.data.at(-1).date).toBe(today);
     }
   });
+  test("weighted cache coverage and monthly comparisons survive incomplete history", () => {
+    const sparse = [daily("2024-06-20", 100, 80), daily("2024-11-01", 999, 0)];
+    expect(JSON.parse(piped(sparse, "--json"))).toMatchObject({
+      total: 1099,
+      cacheShare: 80 / 1099,
+      sums: [0, 0, 0, 0, 0, 100, 0, 0, 0, 0, 999, 0],
+    });
+    expect(piped(sparse)).toContain("NOV reached 9.99× the volume of JUN");
+    const tie = [daily("2024-04-02", 10, 2), daily("2024-06-20", 10)];
+    expect(JSON.parse(piped(tie, "--json"))).toMatchObject({ cacheShare: null });
+    expect(piped(tie)).toMatch(/Cache reads +unavailable.*APR accounted for 50\.0% of tokens/s);
+    expect(JSON.parse(piped([daily("2024-08-01", 10, 0)], "--json"))).toMatchObject({
+      cacheShare: 0,
+    });
+    expect(JSON.parse(piped([], "--json"))).toMatchObject({ cacheShare: null });
+    expect(piped([daily("2024-01-01", 0)])).not.toMatch(/NaN|Infinity|undefined/);
+  });
+
+  test("combined days and first-appearance tie breaks survive repeated and zero entries", () => {
+    const day = (period: string, agents: string[]) => ({
+      period,
+      totalTokens: 10,
+      agents: agents.map((agent) => ({ agent, totalTokens: agent === "idle" ? 0 : 1 })),
+    });
+    const rows = [
+      day("2024-07-01", ["second", "second", "third", "first", "fourth", "fifth"]),
+      day("2024-03-01", ["second"]),
+      day("2024-01-01", ["first", "first", "idle"]),
+    ];
+    expect(JSON.parse(piped(rows, "--json"))).toMatchObject({
+      days: 3,
+      total: 30,
+      multi: 1,
+      ranking: [
+        ["first", 2],
+        ["second", 2],
+        ["third", 1],
+        ["fourth", 1],
+        ["fifth", 1],
+      ],
+    });
+    expect(piped(rows)).toContain("first on 2 of 3 active days");
+    expect(piped(rows)).toContain("Multiple agents  1 day\n");
+    expect(JSON.parse(piped(rows.slice(-1), "--json"))).toMatchObject({
+      days: 1,
+      multi: 0,
+      ranking: [["first", 1]],
+    });
+  });
+
   test.skipIf(!["linux", "darwin"].includes(process.platform))(
     "five local sources give the same calendar, charts and ranking across all outputs",
     async () => {
@@ -258,6 +308,7 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
         /THROUGH DEC 31.*claude +█+ +4.*codex +█+·+ +2.*amp +█+·+ +1.*gemini +█+·+ +1.*1 days? with more than one agent.*claude on 4 of 6 active days/s,
       );
       expect(scene("YOUR COMPANIONS").join("")).not.toMatch(/\bpi +█/);
+      has("YOUR PERSONALITY", /T H E   E X P L O R E R.*5 distinct agents across 6 active days/s);
       has("YEAR IN REVIEW", /THE EXPLORER.*DEC 02 +\/ +90.*claude on 4 of 6 active days/s);
     },
     45000,

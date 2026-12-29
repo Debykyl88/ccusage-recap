@@ -107,3 +107,23 @@ test("four distinct active days occupy all four intensity bands before the strea
       .join(""),
   ).toBe("░▒▓█");
 });
+
+test("a partial February reports the two available months and the exact cutoff", () => {
+  const period = { year: 2024, end: "2024-02-19" };
+  const daily = ["2024-01-01", "2024-02-19", "2024-02-20"].map((date) => ({
+    date,
+    totalTokens: 7,
+    agents: [{ agent: "codex", totalTokens: 7 }],
+  }));
+  const sample = report(parseDaily(JSON.stringify({ daily }), period), period);
+  if (!sample.insights) throw Error("Missing data");
+  const evolution = scenes.find((s) => s.id === "evolution");
+  if (!evolution) throw Error("Missing evolution");
+  const text = evolution
+    .render(sample, 0.92, viewport)
+    .map((row) => row.map((cell) => cell[1]).join(""))
+    .join("\n");
+  expect(text).toContain("JAN + FEB accounted for 100.0%");
+  expect(text).toContain("JAN accounted for 50.0%");
+  expect(text).toContain("THROUGH 2024-02-19");
+});

@@ -166,7 +166,7 @@ export function report(rows: readonly DailyRecord[], { year, end }: Period): Rep
       multiplier,
       peakShare: max / total,
       recent:
-        last > 2
+        last >= 2
           ? {
               from: last - 2,
               to: last - 1,

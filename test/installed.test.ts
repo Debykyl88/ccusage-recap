@@ -44,7 +44,7 @@ beforeAll(() => {
 afterAll(() => rmSync(cwd, { recursive: true, force: true }));
 analyticsCases(bin, cwd, env.PATH);
 titleCases(bin, cwd, env);
-test("the installed command reproduces the 2024 prototype", () => {
+test("the installed command matches the 2024 reference recap", () => {
   const run = (...args: string[]) =>
     spawnSync(bin, args, { input: fixture("daily.json"), cwd, env, encoding: "utf8" });
   const args = ["--stdin", "--year", "2024"];
@@ -167,7 +167,7 @@ test.skipIf(!["linux", "darwin"].includes(process.platform))(
     expect(card).toMatch(/Tokens +15/);
     expect(card).toMatch(/Active days +1/);
     expect(card).toMatch(/Peak day +FEB 29 +\/ +15/);
-    expect(card).toContain("codex on 1 of 1 active days");
+    expect(card).toContain("codex on 1 of 1 active day");
     expect(card).toMatch(/Multiple agents +0 days/);
   },
   45000,
@@ -189,7 +189,7 @@ test("a missing agent count does not discard the recorded agents", () => {
     }),
   });
   expect(result.status).toBe(0);
-  expect(result.stdout).toContain("codex on 1 of 1 active days");
+  expect(result.stdout).toContain("codex on 1 of 1 active day");
   expect(result.stdout).not.toContain("claude");
 });
 
@@ -391,6 +391,6 @@ test("offline local usage matches the installed ccusage combined daily export", 
   writeFileSync(join(project, "synthetic.jsonl"), current + "\n");
   const recap = execFileSync(bin, [], options);
   expect(recap).toMatch(/Tokens +17/);
-  expect(recap).toContain("claude on 1 of 1 active days");
+  expect(recap).toContain("claude on 1 of 1 active day");
   expect(readdirSync(home, { recursive: true })).toEqual(files);
 });
