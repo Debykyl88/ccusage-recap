@@ -1,0 +1,25 @@
+ >_ ccusage-recap 2024                              YEAR IN REVIEW   06/06
+
+  ━━━━━━━━━━━ ━━━━━━━━━━━ ━━━━━━━━━━━ ━━━━━━━━━━━ ━━━━━━━━━━━ ━──────────
+
+
+                        2024    /    THE ACCELERATOR
+
+
+     Tokens                                                         105
+     Cache reads                                                  20.0%
+     Active days                                                      2
+     Longest streak                        2 days   /   FEB 29 — MAR 01
+
+
+
+
+
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────
+ LOCAL LOGS THROUGH 2024-12-31                     SPACE pause   ← →   Q

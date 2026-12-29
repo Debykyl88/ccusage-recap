@@ -38,7 +38,7 @@ export function playback(report: ActiveReport, viewport: Viewport) {
         paused = !paused;
         break;
       case "next":
-        index = Math.min(index + 1, scenes.length - 1);
+        index = (index + 1) % scenes.length;
         elapsed = 0;
         break;
       case "previous":

@@ -1,5 +1,5 @@
 import { emitKeypressEvents, type Key } from "node:readline";
-import { at, viewport, type Frame } from "./frame.js";
+import { type Color, viewport, type Frame } from "./frame.js";
 import type { Display } from "./playback.js";
 
 const input = process.stdin,
@@ -18,28 +18,29 @@ export function canAnimate() {
     !process.env.NO_MOTION
   );
 }
-const colors = [
-  "afbcd1",
-  "f2f6ff",
-  "ff995f",
-  "6ce8c0",
-  "889abb",
-  "637491",
-  "b39aff",
-  "35435b",
-  "ffce81",
-].map((hex) => {
+function foreground(hex: string) {
   const rgb = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
   return "\x1b[38;2;" + rgb.join(";") + "m";
-});
+}
+const colors: Record<Color, string> = {
+  base: foreground("afbcd1"),
+  text: foreground("f2f6ff"),
+  orange: foreground("ff995f"),
+  mint: foreground("6ce8c0"),
+  muted: foreground("889abb"),
+  dim: foreground("637491"),
+  violet: foreground("b39aff"),
+  track: foreground("35435b"),
+  gold: foreground("ffce81"),
+};
 function draw(frame: Frame) {
-  let color = -1;
+  let color: Color | undefined;
   const lines = frame.map((row) =>
     row
       .map(([c, glyph]) => {
         if (color === c) return glyph;
         color = c;
-        return at(colors, c) + glyph;
+        return colors[c] + glyph;
       })
       .join(""),
   );

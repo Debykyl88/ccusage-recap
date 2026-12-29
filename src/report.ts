@@ -31,7 +31,8 @@ type Insights = Readonly<{
   max: number;
   first: number;
   multiplier: number | null;
-  recentShare: number | null;
+  peakShare: number;
+  recent: Readonly<{ from: number; to: number; share: number }> | null;
   unstoppable: boolean;
   accelerator: boolean;
 }>;
@@ -161,7 +162,15 @@ export function report(rows: readonly DailyRecord[], { year, end }: Period): Rep
       multiplier,
       accelerator,
       unstoppable,
-      recentShare: last > 2 ? ((sums[last - 2] ?? 0) + (sums[last - 1] ?? 0)) / total : null,
+      peakShare: max / total,
+      recent:
+        last > 2
+          ? {
+              from: last - 2,
+              to: last - 1,
+              share: ((sums[last - 2] ?? 0) + (sums[last - 1] ?? 0)) / total,
+            }
+          : null,
     },
   };
 }

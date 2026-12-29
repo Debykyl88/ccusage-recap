@@ -8,11 +8,11 @@ export const label = (d: string) => months[+d.slice(5, 7) - 1] + " " + d.slice(8
 
 export function captions({ json, insights }: ActiveReport) {
   const { days, total, ranking, multi, streak, peak, cacheShare } = json;
-  const { top, first, max, multiplier, peakTokens } = insights;
+  const { top, first, peakShare, multiplier, peakTokens } = insights;
   const ratio =
     multiplier !== null
       ? months[top] + " reached " + multiplier.toFixed(1) + "× the volume of " + months[first]
-      : months[top] + " accounted for " + pct(max / total) + " of tokens";
+      : months[top] + " accounted for " + pct(peakShare) + " of tokens";
   const cache =
     cacheShare === null
       ? "Cache reads unavailable"

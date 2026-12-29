@@ -1,3 +1,4 @@
+import { playback } from "../src/playback.js";
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { parseDaily } from "../src/input.js";
@@ -18,28 +19,42 @@ test("all six scenes replay the prototype with sparse history", () => {
     "personality",
     "summary",
   ]);
+  const early: Record<string, number> = {
+    intro: 0.25,
+    rhythm: 0.16,
+    evolution: 0.12,
+    companions: 0.1,
+    personality: 0.1,
+    summary: 0.07,
+  };
   for (const scene of scenes) {
-    const frame = scene.render(stats, 0.9, viewport);
-    expect(scene.render(stats, 0.9, viewport)).toEqual(frame);
-    const text =
-      frame
-        .map((row) =>
-          row
-            .map((cell) => cell[1])
-            .join("")
-            .trimEnd(),
-        )
-        .join("\n") + "\n";
-    expect(text).toEqual(
-      readFileSync(new URL("./golden/" + scene.id + ".txt", import.meta.url), "utf8"),
-    );
-    if (scene.id === "rhythm")
-      expect(
+    for (const [suffix, progress] of [
+      ["-early", early[scene.id]],
+      ["", 0.9],
+    ] as const) {
+      if (progress === undefined) throw Error("Missing sample for " + scene.id);
+      const frame = scene.render(stats, progress, viewport);
+      expect(scene.render(stats, progress, viewport)).toEqual(frame);
+      const text =
         frame
-          .slice(7, 14)
-          .flat()
-          .filter(([color, char]) => color === 2 && char === "█"),
-      ).toHaveLength(2);
+          .map((row) =>
+            row
+              .map((cell) => cell[1])
+              .join("")
+              .trimEnd(),
+          )
+          .join("\n") + "\n";
+      expect(text).toEqual(
+        readFileSync(new URL("./golden/" + scene.id + suffix + ".txt", import.meta.url), "utf8"),
+      );
+      if (scene.id === "rhythm")
+        expect(
+          frame
+            .slice(7, 14)
+            .flat()
+            .filter(([color, char]) => color === "orange" && char === "█"),
+        ).toHaveLength(suffix ? 0 : 2);
+    }
   }
 });
 
@@ -61,4 +76,16 @@ test("a partial-year timeline reveals only agents and overlap reached so far", (
   expect(early).not.toContain("codex");
   expect(early).toContain("0 days with more than one agent");
   expect(visible(0.9)).toEqual(final);
+});
+
+test("right from the final card wraps to the intro even when paused", () => {
+  if (!stats.insights) throw Error("Expected activity");
+  const player = playback(stats, viewport);
+  player.control("pause");
+  const start = player.frame();
+  for (let i = 1; i < scenes.length; i++) player.control("next");
+  expect(player.frame()).not.toEqual(start);
+  player.control("next");
+  player.advance(2);
+  expect(player.frame()).toEqual(start);
 });
