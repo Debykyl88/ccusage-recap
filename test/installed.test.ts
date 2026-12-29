@@ -316,6 +316,7 @@ test("the archive ships only runtime modules and package metadata", () => {
     .split("\n");
   expect(files.sort()).toEqual(
     [
+      "package/LICENSE",
       "package/README.md",
       "package/package.json",
       ...["cli", "format", "frame", "input", "playback", "report", "scenes", "terminal"].map(
