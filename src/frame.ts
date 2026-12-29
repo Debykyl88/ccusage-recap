@@ -11,6 +11,7 @@ export type Color =
   | "mint"
   | "muted"
   | "dim"
+  | "future"
   | "violet"
   | "track"
   | "volumeLow"

@@ -28,6 +28,7 @@ const colors: Record<Color, string> = {
   orange: foreground("ff995f"),
   mint: foreground("6ce8c0"),
   muted: foreground("889abb"),
+  future: "\x1b[2m" + foreground("637491"),
   dim: foreground("637491"),
   violet: foreground("b39aff"),
   track: foreground("35435b"),
@@ -43,8 +44,9 @@ function draw(frame: Frame) {
     row
       .map(([c, glyph]) => {
         if (color === c) return glyph;
+        const reset = color === "future" ? "\x1b[22m" : "";
         color = c;
-        return colors[c] + glyph;
+        return reset + colors[c] + glyph;
       })
       .join(""),
   );
