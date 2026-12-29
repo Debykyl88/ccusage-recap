@@ -1,3 +1,4 @@
+import { stripVTControlCharacters } from "node:util";
 import { execFileSync, spawnSync, spawn } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -86,6 +87,16 @@ test.skipIf(!["linux", "darwin"].includes(process.platform))(
       join(sessions, "rollout-2024-02-29-synthetic.jsonl"),
       events.map((event) => JSON.stringify({ timestamp, ...event })).join("\n") + "\n",
     );
+    const json: unknown = JSON.parse(
+      execFileSync(bin, ["--year", "2024", "--json"], { cwd, env, encoding: "utf8" }),
+    );
+    expect(json).toMatchObject({
+      total: 15,
+      days: 1,
+      peak: "2024-02-29",
+      ranking: [["codex", 1]],
+      multi: 0,
+    });
     const command = "stty rows 30 cols 90 && exec ./node_modules/.bin/ccusage-recap --year 2024";
     const args = [
       "-c",
@@ -97,8 +108,20 @@ test.skipIf(!["linux", "darwin"].includes(process.platform))(
     const output = await new Promise<string>((resolve, reject) => {
       const child = spawn("python3", args, { cwd, env, timeout: 40000 });
       let text = "";
+      const steps: [string, string][] = [
+        ["YOUR YEAR IN AI", " \x1b[C"],
+        ["YOUR RHYTHM", "\x1b[D"],
+        ["YOUR YEAR IN AI", " "],
+      ];
+      let offset = 0;
       child.stdout.setEncoding("utf8").on("data", (chunk) => {
         text += chunk;
+        const step = steps[0];
+        if (step && text.indexOf(step[0], offset) >= 0) {
+          offset = text.length;
+          child.stdin.write(step[1]);
+          steps.shift();
+        }
       });
       child.stderr.on("data", (chunk) => {
         text += chunk;
@@ -110,15 +133,23 @@ test.skipIf(!["linux", "darwin"].includes(process.platform))(
     for (const title of [
       "YOUR YEAR IN AI",
       "YOUR RHYTHM",
+      "YOUR YEAR IN AI",
+      "YOUR RHYTHM",
       "YOUR EVOLUTION",
       "YOUR COMPANIONS",
       "YOUR PERSONALITY",
       "YEAR IN REVIEW",
     ]) {
-      const position = output.indexOf(title);
+      const position = output.indexOf(title, previous + 1);
       expect(position, output.slice(-350)).toBeGreaterThan(previous);
       previous = position;
     }
+    const card = stripVTControlCharacters(output.slice(output.lastIndexOf("YEAR IN REVIEW")));
+    expect(card).toMatch(/Tokens +15/);
+    expect(card).toMatch(/Active days +1/);
+    expect(card).toMatch(/Peak day +FEB 29 +\/ +15/);
+    expect(card).toContain("codex on 1 of 1 active days");
+    expect(card).toMatch(/Multiple agents +0 days/);
   },
   45000,
 );

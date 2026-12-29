@@ -1,7 +1,12 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { report } from "../src/report.js";
-import { presentation } from "../src/show.js";
+import { report as aggregate } from "../src/report.js";
+import { playback } from "../src/playback.js";
+import { parseDaily } from "../src/input.js";
+function report(daily: unknown, year: number) {
+  const period = { year, end: year + "-12-31" };
+  return aggregate(parseDaily(JSON.stringify({ daily }), period), period);
+}
 const row = (period: string, n = 5) => ({
   period,
   totalTokens: n,
@@ -11,12 +16,12 @@ const row = (period: string, n = 5) => ({
     { agent: "b", totalTokens: 3 },
   ],
 });
-test("empty and other years", () => assert.equal(report([row("2022-01-01")], 2024).days, 0));
+test("empty and other years", () => assert.equal(report([row("2022-01-01")], 2024).json.days, 0));
 test("leap day, overlap, gaps, ties", () => {
   const r = report(
     ["2024-03-01", "2024-02-28", "2024-02-29", "2024-03-03"].map((x) => row(x)),
     2024,
-  );
+  ).json;
   assert.equal(r.days, 4);
   assert.equal(r.total, 20);
   assert.equal(r.multi, 4);
@@ -30,10 +35,11 @@ test("duplicate dates", () =>
   assert.throws(() => report([row("2024-01-01"), row("2024-01-01")], 2024)));
 test("all frames for sparse data", () => {
   const stats = report([row("2024-02-29")], 2024);
-  assert.ok(stats.streak);
-  const p = presentation(stats);
+  assert.ok(stats.insights);
+  const p = playback(stats, { width: 76, height: 25 });
   for (let i = 0; i < 390; i++) {
-    const f = p.frame(i / 15);
+    const f = p.frame();
+    p.advance(1 / 15);
     assert.equal(f.length, 25);
     assert.ok(f.every((r) => r.length === 76));
   }
