@@ -1,7 +1,7 @@
+
  >_ ccusage-recap 2024                              YEAR IN REVIEW   06/06
 
   ━━━━━━━━━━━ ━━━━━━━━━━━ ━━━━━━━━━━━ ━━━━━━━━━━━ ━━━━━━━━━━━ ━━━━━━━━━━─
-
 
                         2024    /    THE ACCELERATOR
 
@@ -14,7 +14,7 @@
      Top agent                              codex on 2 of 2 active days
      Multiple agents                                              1 day
 
-
+                               WEEKLY TOKENS
                    █
 
 

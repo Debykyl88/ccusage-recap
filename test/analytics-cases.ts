@@ -1,4 +1,5 @@
-import { execFileSync } from "node:child_process";
+import { expectFinalCard, replayScreens } from "./card.js";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { stripVTControlCharacters } from "node:util";
@@ -229,6 +230,7 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
   terminalTest(
     "five local sources give the same calendar, charts and ranking across all outputs",
     async () => {
+      const env = syntheticEnv(join(cwd, "PRIVATE-HOME-731"), path);
       const timestamp = "2024-12-02T12:00:00Z";
       const model = "gpt-5";
       for (const [day, tokens] of [
@@ -259,11 +261,12 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
         );
       }
       write(
-        join(env.CLAUDE_CONFIG_DIR, "projects/-test/log.jsonl"),
+        join(env.CLAUDE_CONFIG_DIR, "projects/-PRIVATE-PROJECT-731/log.jsonl"),
         claude("2024-03-03T12:00:00Z", 20),
         claude("2024-03-04T12:00:00Z", 30),
         claude("2024-03-05T12:00:00Z", 40),
-        claude(timestamp, 60, 35),
+        { type: "user", timestamp, message: { role: "user", content: "PRIVATE-PROMPT-731" } },
+        { ...claude(timestamp, 60, 35), cwd: "/PRIVATE-PATH-731", costUSD: 8743.21 },
       );
       write(
         join(env.PI_AGENT_DIR, "sessions/project/test.jsonl"),
@@ -289,11 +292,19 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
         ],
       });
       writeAmp(env.AMP_DATA_DIR, timestamp);
-      const run = (option: string) =>
-        execFileSync(bin, [...year, option], { cwd, env, encoding: "utf8" });
-      const json = JSON.parse(run("--json"));
+      const run = (option: string) => {
+        const result = spawnSync(bin, [...year, option], { cwd, env, encoding: "utf8" });
+        expect(result.status).toBe(0);
+        expect(result.stderr).toBe("");
+        return result.stdout;
+      };
+      const exported = run("--json");
+      const json = JSON.parse(exported);
 
       expect(json).toMatchObject({
+        year: 2024,
+        end: "2024-12-31",
+        title: "The Explorer",
         total: 195,
         days: 6,
         multi: 1,
@@ -310,18 +321,47 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
       ]);
       expect(json.sums).toEqual([15, 0, 90, 0, 0, 0, 0, 0, 0, 0, 0, 90]);
       const plain = run("--static");
-      for (const text of [
-        "Tokens  195",
-        "20.0%",
-        "MAR 03 — MAR 05",
-        "DEC 02   /   90",
-        "claude on 4 of 6 active days",
-        "MAR reached 6.0× the volume of JAN",
-        "The Explorer",
-      ])
-        expect(plain).toContain(text);
+      expect(plain).toContain("2024 / The Explorer / through 2024-12-31");
+      expect(plain).toContain("MAR reached 6.0× the volume of JAN");
+      const start = performance.now();
       const stdout = await interactive(cwd, env, bin, []);
-      const frames = stripVTControlCharacters(stdout).split(">_ ccusage-recap 2024");
+      const elapsed = (performance.now() - start) / 1000;
+      expect(elapsed).toBeGreaterThan(23);
+      expect(elapsed).toBeLessThan(35);
+      const [playback] = stdout.split("shell-ok");
+      if (!playback || !stdout.includes("shell-ok")) throw Error("Missing shell echo");
+      const visible = stripVTControlCharacters(playback);
+      for (const output of [exported, plain, visible, playback]) {
+        expect(output).not.toMatch(/PRIVATE-|8743|cost|\$\d|\bUSD\b/i);
+        expect(output).not.toContain(cwd);
+      }
+      const { frames, card } = await replayScreens(playback);
+      const expectedHeadings = [
+        "YOUR YEAR IN AI",
+        "YOUR RHYTHM",
+        "YOUR EVOLUTION",
+        "YOUR COMPANIONS",
+        "YOUR PERSONALITY",
+        "YEAR IN REVIEW",
+      ];
+      const headings = frames.flatMap((frame) =>
+        expectedHeadings.filter((title) => frame.includes(title)),
+      );
+      expect(headings.filter((h, i) => h !== headings[i - 1])).toEqual(expectedHeadings);
+      // 2024 starts on Monday. Week numbers 1, 9, 10 and 49 contain 15, 20, 70 and 90 tokens.
+      expect(
+        json.data
+          .filter((row: { tokens: number }) => row.tokens)
+          .map((row: { date: string; tokens: number }) => [row.date, row.tokens]),
+      ).toEqual([
+        ["2024-01-01", 5],
+        ["2024-01-02", 10],
+        ["2024-03-03", 20],
+        ["2024-03-04", 30],
+        ["2024-03-05", 40],
+        ["2024-12-02", 90],
+      ]);
+      expectFinalCard(card, plain);
       const scene = (title: string) => frames.filter((f) => f.includes(title));
       const has = (title: string, re: RegExp) =>
         expect(
