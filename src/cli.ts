@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
-import { readDaily } from "./input.js";
+import { InputError, readDaily } from "./input.js";
 import { report } from "./report.js";
 import { plain } from "./format.js";
 import { play } from "./playback.js";
@@ -24,7 +24,7 @@ try {
   const now = new Date(),
     year = Number(o.year ?? now.getFullYear());
   if (!Number.isInteger(year) || year < 1000 || year > 9999 || (o.year && String(year) !== o.year))
-    throw Error("Expected --year YYYY");
+    throw new InputError("Expected --year YYYY (1000–9999)");
   const end =
     year === now.getFullYear() ? new Intl.DateTimeFormat("sv-SE").format(now) : year + "-12-31";
 
@@ -35,13 +35,12 @@ try {
   else if (o.static || o.stdin || !canAnimate()) console.log(plain(stats));
   else play(stats, terminal);
 } catch (e) {
-  console.error(
-    "ccusage-recap: " +
-      (e instanceof Error && "status" in e && e.status
-        ? "ccusage failed with status " + e.status
-        : e instanceof Error
-          ? e.message
-          : "Unexpected failure"),
-  );
+  const message =
+    e instanceof InputError
+      ? e.message
+      : e instanceof TypeError && "code" in e && String(e.code).startsWith("ERR_PARSE_ARGS")
+        ? "Invalid options. Use --year YYYY or see --help."
+        : "Could not generate recap. Check input and try again.";
+  console.error("ccusage-recap: " + message);
   process.exitCode = 1;
 }
