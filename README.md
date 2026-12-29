@@ -16,4 +16,20 @@ The bundled dependency runs with --offline and --no-cost. Installation may acces
 
 Each day with positive tokens counts once. Agent rankings count active days and can overlap. The animation shows the top four. Cache share is cacheReadTokens divided by totalTokens. The Accelerator requires a later month's volume at least 10 times the first recorded month's. The Unstoppable requires 30 consecutive days. The Multitasker requires multiple agents on more than a third of active days. The Explorer requires three agents. These playful labels describe recorded usage only.
 
-For development run npm ci and npm test. The CLI path and JSON shape are version-specific. Check both before upgrading ccusage.
+## Development
+
+Use Node.js 26 and the pnpm version pinned in the package manifest. The installed CLI runs on Node.js 20+ without a TypeScript loader. Development and CI use Python 3.9+ on macOS or Linux to run the interactive smoke test in a pseudoterminal.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm typecheck
+pnpm lint
+pnpm format:check
+pnpm build
+pnpm test
+npm pack
+```
+
+Packing rebuilds the ESM output from scratch. The installed CLI tests use npm to install the local archive into a temporary directory, so the tests may need registry access. Set `RECAP_NODE` to an absolute Node executable path to run the installed command with another runtime. GitHub Actions checks Node 20 and 26.
+
+The synthetic 2024 text and JSON fixtures came from the JavaScript prototype at `14d64fe`. The JSON example retains only active dates to keep the baseline readable. Check the ccusage launcher and combined JSON format before upgrading the pinned runtime dependency.

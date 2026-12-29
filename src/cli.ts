@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
 import { readFileSync } from "node:fs";
-import { report } from "./report.js";
+import { parseReport } from "./report.js";
 import { show } from "./show.js";
 try {
   const { values: o } = parseArgs({
@@ -23,17 +23,10 @@ try {
   }
   const now = new Date(),
     year = Number(o.year ?? now.getFullYear());
-  if (
-    !Number.isInteger(year) ||
-    year < 1000 ||
-    year > 9999 ||
-    (o.year && String(year) !== o.year)
-  )
+  if (!Number.isInteger(year) || year < 1000 || year > 9999 || (o.year && String(year) !== o.year))
     throw Error("Expected --year YYYY");
   const end =
-    year === now.getFullYear()
-      ? new Intl.DateTimeFormat("sv-SE").format(now)
-      : year + "-12-31";
+    year === now.getFullYear() ? new Intl.DateTimeFormat("sv-SE").format(now) : year + "-12-31";
   const raw = o.stdin
     ? readFileSync(0, "utf8")
     : execFileSync(
@@ -58,14 +51,18 @@ try {
           stdio: ["ignore", "pipe", "inherit"],
         },
       );
-  const stats = report(JSON.parse(raw).daily, year, end);
+  const stats = parseReport(raw, year, end);
   if (o.json) console.log(JSON.stringify(stats, null, 2));
-  else if (!stats.days) console.log("No recorded usage in " + year);
+  else if (stats.peak === null) console.log("No recorded usage in " + year);
   else show(stats, o.static);
 } catch (e) {
   console.error(
     "ccusage-recap: " +
-      (e.status ? "ccusage failed with status " + e.status : e.message),
+      (e instanceof Error && "status" in e && e.status
+        ? "ccusage failed with status " + e.status
+        : e instanceof Error
+          ? e.message
+          : "Unexpected failure"),
   );
   process.exitCode = 1;
 }
