@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { report } from "./report.js";
+import { presentation } from "./show.js";
+const row = (period, n = 5) => ({
+  period,
+  totalTokens: n,
+  cacheReadTokens: 1,
+  agents: [
+    { agent: "a", totalTokens: 2 },
+    { agent: "b", totalTokens: 3 },
+  ],
+});
+test("empty and other years", () =>
+  assert.equal(report([row("2022-01-01")], 2024).days, 0));
+test("leap day, overlap, gaps, ties", () => {
+  const r = report(
+    ["2024-03-01", "2024-02-28", "2024-02-29", "2024-03-03"].map((x) => row(x)),
+    2024,
+  );
+  assert.equal(r.days, 4);
+  assert.equal(r.total, 20);
+  assert.equal(r.multi, 4);
+  assert.equal(r.cacheShare, 0.2);
+  assert.equal(r.streak.days, 3);
+  assert.equal(r.peak, "2024-02-28");
+  assert.equal(r.data.length, 366);
+  assert.equal(r.ranking[0][1], 4);
+});
+test("duplicate dates", () =>
+  assert.throws(() => report([row("2024-01-01"), row("2024-01-01")], 2024)));
+test("all frames for sparse data", () => {
+  const p = presentation(report([row("2024-02-29")], 2024));
+  for (let i = 0; i < 390; i++) {
+    const f = p.frame(i / 15);
+    assert.equal(f.length, 25);
+    assert.ok(f.every((r) => r.length === 76));
+  }
+});
