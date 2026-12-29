@@ -1,0 +1,109 @@
+# Contributing to ccusage-recap
+
+[Search existing issues](https://github.com/drugoi/ccusage-recap/issues) or [open an issue](https://github.com/drugoi/ccusage-recap/issues/new). For a bug, include the CLI version, Node.js version, OS, command, expected result and actual result. For animation problems, add your terminal app and its size in columns and rows.
+
+Use synthetic data in bug reports, tests and recordings. Keep real agent logs, prompts, paths, credentials and personal usage reports private.
+
+## Run the CLI from source
+
+Use Node.js 26 with npm and pnpm 11.10.0 (pinned in `package.json`). The interactive tests also use Python 3.9+ on macOS or Linux. The published CLI supports Node.js 20+.
+
+Fork the repository and replace `YOUR-USERNAME` with your GitHub handle.
+
+```sh
+git clone https://github.com/YOUR-USERNAME/ccusage-recap.git
+cd ccusage-recap
+git switch -c fix/calendar-labels
+pnpm install --frozen-lockfile
+pnpm build
+node dist/cli.js --help
+```
+
+Try a two-day recap without reading your logs. The fixture spans leap day and totals 105 tokens. The second command prints no differences when the output matches.
+
+```sh
+node dist/cli.js --stdin --year 2024 --static < test/fixtures/daily.json
+node dist/cli.js --stdin --year 2024 --static < test/fixtures/daily.json | diff -u test/fixtures/recap.txt -
+```
+
+Run `pnpm build` after editing TypeScript. It recreates `dist/` from scratch. To watch the animation with your own logs, run `node dist/cli.js` in a [supported terminal](README.md#quick-start). Use the five-source test below for a synthetic playback.
+
+## Where to make a change
+
+| Area                                                      | Files                                                                                         |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Flags, local ccusage invocation and daily JSON validation | `src/cli.ts`, `src/input.ts`                                                                  |
+| Calendar, streaks, token totals and agent ranking         | `src/report.ts`                                                                               |
+| Title priority, evidence and achievements                 | `src/awards.ts`, `test/title-cases.ts`, [award rules](README.md#personality-and-achievements) |
+| Text output, labels and layout                            | `src/format.ts`, `src/frame.ts`                                                               |
+| Scene rendering and visual expectations                   | `src/scenes.ts`, `test/scenes.test.ts`, `test/golden/`                                        |
+| Timing, controls and terminal cleanup                     | `src/playback.ts`, `src/terminal.ts`                                                          |
+| Published files and end-to-end CLI behavior               | `test/installed.test.ts`                                                                      |
+
+## Test a change
+
+Start with the test closest to your change. For user-visible behavior, cover the installed command with synthetic input and assert what a user or script receives.
+
+```sh
+pnpm exec vitest run test/report.test.ts
+pnpm exec vitest run test/scenes.test.ts
+pnpm exec vitest run test/installed.test.ts -t 'archive ships|offline local'
+pnpm exec vitest run test/installed.test.ts -t 'five local sources'
+```
+
+The installed tests use npm to install a local tarball into a temporary directory. Installation may need registry access. Set `RECAP_NODE` to the absolute path of another Node executable to test that runtime. CI checks the installed command on Node.js 20 and 26.
+
+<details>
+<summary>Fixture history and installed CLI checks</summary>
+
+The synthetic 2024 text and JSON fixtures started with the JavaScript prototype at `14d64fe`. They now include singular day labels and award fields. The JSON fixture keeps only active dates for readability. When upgrading ccusage, check its launcher and combined daily JSON schema.
+
+### Check the installed CLI
+
+Run `pnpm exec vitest run test/installed.test.ts -t 'archive ships|offline local'` after installing development dependencies. The tests inspect the tarball, install it in a temporary directory and run the command with only Node on PATH. A synthetic Claude log straddles both ends of 2024 in Asia/Bangkok. The pinned ccusage export should contain January 1 and December 31 with 17 tokens each. The test pipes that export through `--stdin` and compares the full JSON output with the local scan. It also checks the current year with no flags and verifies that the temporary home acquired no new files.
+
+On Linux, set `RECAP_STRACE` to the absolute path of `strace` to check the local scan and its children for IPv4 and IPv6 connection or send attempts. CI enables this check after installation.
+
+### Verify the six-scene recap from a tarball
+
+From the checkout, run the following on macOS or Linux after `pnpm install --frozen-lockfile`.
+
+```sh
+pnpm exec vitest run test/installed.test.ts -t 'five local sources'
+```
+
+The test packs and installs the CLI in a temporary directory. It sets up an isolated home with synthetic Claude, Codex, Amp, Gemini and Pi logs in UTC. It runs the installed `ccusage-recap --year 2024` unattended in a 76×25 pseudoterminal and compares the result with `--static` and `--json`. No personal logs are needed.
+
+Expect about 26 seconds of playback, plus setup time. Your Year in AI counts up to 195 tokens. Your Rhythm highlights March 3–5. Your Evolution shows March and December tied at 90 tokens each. Your Companions ends with Claude in front. Your Personality explains The Agent Whisperer with five distinct agents across six days.
+
+After exit, Year in Review should still fit on screen with the following figures.
+
+| 2024 · The Agent Whisperer | Expected result                                                      |
+| -------------------------- | -------------------------------------------------------------------- |
+| Tokens and cache reads     | 195 and 20.0%                                                        |
+| Active days                | 6                                                                    |
+| Longest streak             | March 3–5, 3 days                                                    |
+| Peak day                   | December 2, 90 tokens                                                |
+| Top agent                  | claude on 4 of 6 active days                                         |
+| Multiple agents            | 1 day                                                                |
+| Weekly tokens              | Weeks 1, 9, 10 and 49 show ▃, ▄, ▇ and █. All other weeks are blank. |
+
+The test checks for synthetic prompts, paths, project names and costs in the animation, text and JSON. JSON contains personal daily activity and agent names. Review the file before sharing it.
+
+</details>
+
+## Before opening a pull request
+
+```sh
+pnpm typecheck
+pnpm lint
+pnpm format:check
+pnpm exec oxfmt --check CONTRIBUTING.md
+pnpm build
+pnpm test
+npm pack --dry-run
+```
+
+- Review the package contents. If you add a runtime module, update the expected file list in `test/installed.test.ts`.
+- Check the [README](README.md) examples if flags, output or award rules changed.
+- Open the pull request against `main`. Link the relevant issue, explain the user-visible change and list the checks you ran. For visual changes, include a screenshot or short recording with synthetic data.
