@@ -3,22 +3,21 @@ import { Terminal } from "@xterm/headless";
 
 // Replay the PTY through a terminal so wrapped and scrolled-off rows cannot pass.
 export async function replayScreens(output: string, rows = 25) {
-  const term = new Terminal({ cols: 76, rows, scrollback: 100, allowProposedApi: true });
+  const term = new Terminal({ cols: 76, rows, scrollback: 0, allowProposedApi: true });
   try {
     const frames: string[] = [];
     const buffer = term.buffer.active;
-    const read = (start: number, length: number) =>
+    const screen = () =>
       Array.from(
-        { length },
-        (_, i) => buffer.getLine(start + i)?.translateToString(true) ?? "",
+        { length: term.rows },
+        (_, i) => buffer.getLine(buffer.viewportY + i)?.translateToString(true) ?? "",
       ).join("\n");
-    const screen = () => read(buffer.viewportY, term.rows);
     // Sample the visible scene as the cursor reaches the footer.
     term.onLineFeed(() => {
       if (buffer.cursorY === term.rows - 1) frames.push(screen());
     });
     await new Promise<void>((done) => term.write(output, done));
-    return { frames, card: screen(), history: read(0, buffer.length) };
+    return { frames, card: screen() };
   } finally {
     term.dispose();
   }
@@ -44,9 +43,5 @@ export function expectFinalCard(card: string, plain: string) {
     );
   }
   expect(card).toMatch(/WEEKLY TOKENS *\n {11}▃ {7}▄▇ {38}█ *$/m);
-  expect(card).toMatch(/DAYS WITH RECORDED ACTIVITY.*Mon +▪·{8}◆·+▪·+\s+Tue +▪·{8}◆·+/s);
-  expect(card).toMatch(/TOKENS BY MONTH.*MAR +█{43} +90.*DEC +█{43} +90/s);
-  expect(card).toMatch(
-    /ACTIVE DAYS BY AGENT\s+claude +█+ +4\s+codex +█+·+ +2\s+amp +█+·+ +1\s+gemini +█+·+ +1/,
-  );
+  expect(card).not.toContain("TOKENS BY MONTH");
 }

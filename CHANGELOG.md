@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Finish the recap with a taller card that adds the activity calendar, monthly tokens and active days by agent. Use a window at least 53 rows tall to capture it in one screenshot. Animation still needs 76×25.
+- Finish the recap with an expanded card that adds the activity calendar, monthly tokens and active days by agent when the window is tall enough. Shorter windows keep the compact summary. Animation still needs 76×25.
 
 ## 0.2.0
 
