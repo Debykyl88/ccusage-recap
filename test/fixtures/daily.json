@@ -1,0 +1,19 @@
+{
+  "daily": [
+    {
+      "period": "2024-02-29",
+      "totalTokens": 5,
+      "cacheReadTokens": 1,
+      "agents": [
+        { "agent": "codex", "totalTokens": 2 },
+        { "agent": "claude", "totalTokens": 3 }
+      ]
+    },
+    {
+      "period": "2024-03-01",
+      "totalTokens": 100,
+      "cacheReadTokens": 20,
+      "agents": [{ "agent": "codex", "totalTokens": 100 }]
+    }
+  ]
+}
