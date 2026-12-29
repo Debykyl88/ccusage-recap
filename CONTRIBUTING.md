@@ -107,3 +107,10 @@ npm pack --dry-run
 - Review the package contents. If you add a runtime module, update the expected file list in `test/installed.test.ts`.
 - Check the [README](README.md) examples if flags, output or award rules changed.
 - Open the pull request against `main`. Link the relevant issue, explain the user-visible change and list the checks you ran. For visual changes, include a screenshot or short recording with synthetic data.
+
+## Publishing a stable release (maintainers)
+
+1. Merge the version bump through a pull request. Confirm the version in `package.json` and record the merge commit.
+2. In GitHub Actions, run **Publish to npm** from `main`. Enter the exact stable version without the leading `v`. Check that the run targets the recorded commit.
+3. The workflow reruns CI, builds the tarball and publishes it from the `npm` environment using OIDC. The npm trusted publisher must match `drugoi/ccusage-recap`, `publish.yml` and environment `npm`. Keep token publishing disabled.
+4. Verify the version, integrity and provenance on npm. Create the GitHub release with a `v` tag at the same commit. Review the draft and attach any files before publishing. Published release assets and version tags are locked.
