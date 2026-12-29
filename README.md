@@ -41,3 +41,29 @@ The synthetic 2024 text and JSON fixtures came from the JavaScript prototype at 
 Run `pnpm exec vitest run test/installed.test.ts -t 'archive ships|offline local'` after installing development dependencies. The tests inspect the tarball, install it in a temporary directory and run the command with only Node on PATH. A synthetic Claude log straddles both ends of 2024 in Asia/Bangkok. The pinned ccusage export should contain January 1 and December 31 with 17 tokens each. The test pipes that export through `--stdin` and compares the full JSON output with the local scan. It also checks the current year with no flags and verifies that the temporary home acquired no new files.
 
 On Linux, set `RECAP_STRACE` to the absolute path of `strace` to check the local scan and its children for IPv4 and IPv6 connection or send attempts. CI enables this check after installation.
+
+### Verify the six-scene recap from a tarball
+
+From the checkout, run the following on macOS or Linux after `pnpm install --frozen-lockfile`.
+
+```sh
+pnpm exec vitest run test/installed.test.ts -t 'five local sources'
+```
+
+The test packs and installs the CLI in a temporary directory. It sets up an isolated home with synthetic Claude, Codex, Amp, Gemini and Pi logs in UTC. It runs the installed `ccusage-recap --year 2024` unattended in a 76×25 pseudoterminal and compares the result with `--static` and `--json`. No personal logs are needed.
+
+Expect about 26 seconds of playback, plus setup time. Your Year in AI counts up to 195 tokens. Your Rhythm highlights March 3–5. Your Evolution shows March and December tied at 90 tokens each. Your Companions ends with Claude in front. Your Personality explains The Explorer with five distinct agents across six days.
+
+After exit, Year in Review should still fit on screen with the following figures.
+
+| 2024 · The Explorer    | Expected result                                                      |
+| ---------------------- | -------------------------------------------------------------------- |
+| Tokens and cache reads | 195 and 20.0%                                                        |
+| Active days            | 6                                                                    |
+| Longest streak         | March 3–5, 3 days                                                    |
+| Peak day               | December 2, 90 tokens                                                |
+| Top agent              | claude on 4 of 6 active days                                         |
+| Multiple agents        | 1 day                                                                |
+| Weekly tokens          | Weeks 1, 9, 10 and 49 show ▃, ▄, ▇ and █. All other weeks are blank. |
+
+The test checks for synthetic prompts, paths, project names and costs in the animation, text and JSON. JSON contains personal daily activity and agent names. Review the file before sharing it.

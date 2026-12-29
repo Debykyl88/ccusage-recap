@@ -15,6 +15,9 @@ importers:
       '@types/node':
         specifier: 24.10.1
         version: 24.10.1
+      '@xterm/headless':
+        specifier: 6.0.0
+        version: 6.0.0
       oxfmt:
         specifier: 0.84.0
         version: 0.84.0
@@ -572,6 +575,9 @@ packages:
 
   '@vitest/spy@5.1.2':
     resolution: {integrity: sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==}
+
+  '@xterm/headless@6.0.0':
+    resolution: {integrity: sha512-5Yj1QINYCyzrZtf8OFIHi47iQtI+0qYFPHmouEfG8dHNxbZ9Tb9YGSuLcsEwj9Z+OL75GJqPyJbyoFer80a2Hw==}
 
   assertion-error@2.0.1:
     resolution: {integrity: sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA==}
@@ -1153,6 +1159,8 @@ snapshots:
       vite: 8.4.6(@types/node@24.10.1)
 
   '@vitest/spy@5.1.2': {}
+
+  '@xterm/headless@6.0.0': {}
 
   assertion-error@2.0.1: {}
 

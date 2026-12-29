@@ -172,7 +172,8 @@ const summary: Draw = ({ put, mid, type }, report, t) => {
       put(71 - v.slice(0, 49).length, 8 + i, v.slice(0, 49), i === 3 ? "orange" : "text");
     }
   });
-  if (t > 0.78)
+  if (t > 0.78) {
+    mid(16, "WEEKLY TOKENS", "muted");
     weeks.forEach((s, i) => {
       if (s)
         put(
@@ -182,6 +183,7 @@ const summary: Draw = ({ put, mid, type }, report, t) => {
           s === Math.max(...weeks) ? "orange" : "mint",
         );
     });
+  }
   type(20, "$ npx ccusage-recap --year " + year, 1.1, "text");
 };
 
@@ -205,28 +207,30 @@ export const scenes: readonly Scene[] = definitions.map(
       const { width, height } = viewport;
       const count = definitions.length;
       const segment = Math.floor((width - 4) / count);
-      put(1, 0, ">_", "orange");
-      put(4, 0, "ccusage-recap " + report.json.year, "text");
-      put(width - 10 - heading.length, 0, heading, "mint");
+      // The final newline scrolls a 25-row terminal by one line.
+      const header = id === "summary" ? 1 : 0;
+      put(1, header, ">_", "orange");
+      put(4, header, "ccusage-recap " + report.json.year, "text");
+      put(width - 10 - heading.length, header, heading, "mint");
       put(
         width - 7,
-        0,
+        header,
         String(index + 1).padStart(2, "0") + "/" + String(count).padStart(2, "0"),
         "muted",
       );
       for (let i = 0; i < count; i++) {
         const size = segment - 1;
-        put(2 + i * segment, 2, "─".repeat(size), "track");
+        put(2 + i * segment, header + 2, "─".repeat(size), "track");
         put(
           2 + i * segment,
-          2,
+          header + 2,
           "━".repeat(i < index ? size : i === index ? Math.ceil(size * fraction) : 0),
           i === index ? "orange" : "mint",
         );
       }
       put(1, height - 2, "─".repeat(width - 2), "track");
       put(1, height - 1, "LOCAL LOGS THROUGH " + report.json.end, "dim");
-      put(width - 25, height - 1, "SPACE pause   ← →   Q", "dim");
+      if (fraction < 1) put(width - 25, height - 1, "SPACE pause   ← →   Q", "dim");
       draw(screen, report, t);
       if (index < count - 1 && duration - t < 0.18) screen.wipe(1 - (duration - t) / 0.18);
       return screen.frame;
