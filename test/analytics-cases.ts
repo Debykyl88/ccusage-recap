@@ -304,7 +304,7 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
       expect(json).toMatchObject({
         year: 2024,
         end: "2024-12-31",
-        title: "The Explorer",
+        title: "The Agent Whisperer",
         total: 195,
         days: 6,
         multi: 1,
@@ -321,7 +321,7 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
       ]);
       expect(json.sums).toEqual([15, 0, 90, 0, 0, 0, 0, 0, 0, 0, 0, 90]);
       const plain = run("--static");
-      expect(plain).toContain("2024 / The Explorer / through 2024-12-31");
+      expect(plain).toContain("2024 / The Agent Whisperer / through 2024-12-31");
       expect(plain).toContain("MAR reached 6.0× the volume of JAN");
       const start = performance.now();
       const stdout = await interactive(cwd, env, bin, []);
@@ -384,8 +384,11 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
         /THROUGH DEC 31.*claude +█+ +4.*codex +█+·+ +2.*amp +█+·+ +1.*gemini +█+·+ +1.*1 day with more than one agent.*claude on 4 of 6 active days/s,
       );
       expect(scene("YOUR COMPANIONS").join("")).not.toMatch(/\bpi +█/);
-      has("YOUR PERSONALITY", /T H E   E X P L O R E R.*5 distinct agents across 6 active days/s);
-      has("YEAR IN REVIEW", /THE EXPLORER.*DEC 02 +\/ +90.*claude on 4 of 6 active days/s);
+      has(
+        "YOUR PERSONALITY",
+        /T H E   A G E N T   W H I S P E R E R.*5 distinct agents across 6 active days/s,
+      );
+      has("YEAR IN REVIEW", /THE AGENT WHISPERER.*DEC 02 +\/ +90.*claude on 4 of 6 active days/s);
     },
     45000,
   );

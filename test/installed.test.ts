@@ -319,9 +319,17 @@ test("the archive ships only runtime modules and package metadata", () => {
       "package/LICENSE",
       "package/README.md",
       "package/package.json",
-      ...["cli", "format", "frame", "input", "playback", "report", "scenes", "terminal"].map(
-        (name) => "package/dist/" + name + ".js",
-      ),
+      ...[
+        "awards",
+        "cli",
+        "format",
+        "frame",
+        "input",
+        "playback",
+        "report",
+        "scenes",
+        "terminal",
+      ].map((name) => "package/dist/" + name + ".js"),
     ].sort(),
   );
 });

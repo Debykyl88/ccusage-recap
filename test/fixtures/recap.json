@@ -28,5 +28,28 @@
       "tokens": 100,
       "agents": ["codex"]
     }
-  ]
+  ],
+  "personality": {
+    "name": "The Accelerator",
+    "evidence": "MAR reached 20.0× the volume of FEB",
+    "tagline": "That escalated quickly."
+  },
+  "achievements": [
+    {
+      "name": "The Multitasker",
+      "evidence": "Multiple agents on 1 of 2 active days",
+      "tagline": "Tabs on tabs on tabs."
+    },
+    {
+      "name": "The 10x Developer",
+      "evidence": "MAR reached 20.0× the volume of FEB",
+      "tagline": "Ten times the tokens, anyway."
+    },
+    {
+      "name": "The Friday Deployer",
+      "evidence": "Fridays led with 100 tokens",
+      "tagline": "What could possibly go wrong?"
+    }
+  ],
+  "highlights": ["The Multitasker", "The Friday Deployer"]
 }

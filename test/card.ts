@@ -25,7 +25,7 @@ export async function replayScreens(output: string) {
 
 export function expectFinalCard(card: string, plain: string) {
   expect(card).toContain("YEAR IN REVIEW");
-  expect(card).toMatch(/2024 +\/ +THE EXPLORER/);
+  expect(card).toMatch(/2024 +\/ +THE AGENT WHISPERER/);
   expect(card).toContain("LOCAL LOGS THROUGH 2024-12-31");
   expect(card).not.toContain("SPACE pause");
   for (const display of [plain, card]) {
