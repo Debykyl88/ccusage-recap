@@ -1,5 +1,5 @@
-import { expectFinalCard } from "./card.js";
-import { execFileSync } from "node:child_process";
+import { expectFinalCard, replayScreens } from "./card.js";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { stripVTControlCharacters } from "node:util";
@@ -292,8 +292,12 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
         ],
       });
       writeAmp(env.AMP_DATA_DIR, timestamp);
-      const run = (option: string) =>
-        execFileSync(bin, [...year, option], { cwd, env, encoding: "utf8" });
+      const run = (option: string) => {
+        const result = spawnSync(bin, [...year, option], { cwd, env, encoding: "utf8" });
+        expect(result.status).toBe(0);
+        expect(result.stderr).toBe("");
+        return result.stdout;
+      };
       const exported = run("--json");
       const json = JSON.parse(exported);
 
@@ -331,18 +335,19 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
         expect(output).not.toMatch(/PRIVATE-|8743|cost|\$\d|\bUSD\b/i);
         expect(output).not.toContain(cwd);
       }
-      const headings =
-        visible.match(
-          /YOUR YEAR IN AI|YOUR RHYTHM|YOUR EVOLUTION|YOUR COMPANIONS|YOUR PERSONALITY|YEAR IN REVIEW/g,
-        ) ?? [];
-      expect(headings.filter((h, i) => h !== headings[i - 1])).toEqual([
+      const { frames, card } = await replayScreens(playback);
+      const expectedHeadings = [
         "YOUR YEAR IN AI",
         "YOUR RHYTHM",
         "YOUR EVOLUTION",
         "YOUR COMPANIONS",
         "YOUR PERSONALITY",
         "YEAR IN REVIEW",
-      ]);
+      ];
+      const headings = frames.flatMap((frame) =>
+        expectedHeadings.filter((title) => frame.includes(title)),
+      );
+      expect(headings.filter((h, i) => h !== headings[i - 1])).toEqual(expectedHeadings);
       // 2024 starts on Monday. Week numbers 1, 9, 10 and 49 contain 15, 20, 70 and 90 tokens.
       expect(
         json.data
@@ -356,8 +361,7 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
         ["2024-03-05", 40],
         ["2024-12-02", 90],
       ]);
-      await expectFinalCard(playback, plain);
-      const frames = visible.split(">_ ccusage-recap 2024");
+      expectFinalCard(card, plain);
       const scene = (title: string) => frames.filter((f) => f.includes(title));
       const has = (title: string, re: RegExp) =>
         expect(

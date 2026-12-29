@@ -2,22 +2,28 @@ import { expect } from "vitest";
 import { Terminal } from "@xterm/headless";
 
 // Replay the PTY through a terminal so wrapped and scrolled-off rows cannot pass.
-async function visibleScreen(output: string) {
+export async function replayScreens(output: string) {
   const term = new Terminal({ cols: 76, rows: 25, scrollback: 0, allowProposedApi: true });
   try {
-    await new Promise<void>((done) => term.write(output, done));
+    const frames: string[] = [];
     const buffer = term.buffer.active;
-    return Array.from(
-      { length: term.rows },
-      (_, i) => buffer.getLine(buffer.viewportY + i)?.translateToString(true) ?? "",
-    ).join("\n");
+    const screen = () =>
+      Array.from(
+        { length: term.rows },
+        (_, i) => buffer.getLine(buffer.viewportY + i)?.translateToString(true) ?? "",
+      ).join("\n");
+    // Sample the visible scene as the cursor reaches the footer.
+    term.onLineFeed(() => {
+      if (buffer.cursorY === term.rows - 1) frames.push(screen());
+    });
+    await new Promise<void>((done) => term.write(output, done));
+    return { frames, card: screen() };
   } finally {
     term.dispose();
   }
 }
 
-export async function expectFinalCard(playback: string, plain: string) {
-  const card = await visibleScreen(playback);
+export function expectFinalCard(card: string, plain: string) {
   expect(card).toContain("YEAR IN REVIEW");
   expect(card).toMatch(/2024 +\/ +THE EXPLORER/);
   expect(card).toContain("LOCAL LOGS THROUGH 2024-12-31");
@@ -36,5 +42,5 @@ export async function expectFinalCard(playback: string, plain: string) {
       ]),
     );
   }
-  expect(card).toMatch(/WEEKLY TOKENS *\n +▃ {7}▄▇ {38}█ *$/m);
+  expect(card).toMatch(/WEEKLY TOKENS *\n {11}▃ {7}▄▇ {38}█ *$/m);
 }
