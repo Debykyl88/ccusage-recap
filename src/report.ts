@@ -135,12 +135,12 @@ export function report(rows: readonly DailyRecord[], { year, end }: Period): Rep
     .map((d) => d.tokens)
     .filter(Boolean)
     .sort((a, b) => a - b);
+  // Nearest-rank quartiles use one-based ranks. Ties keep the same shade.
+  const thresholds = [0.25, 0.5, 0.75].map((q) => levels[Math.ceil(q * levels.length) - 1] ?? 0);
   const timeline = history.map((entry, i) => {
     const d = data[i];
     if (!d) throw Error("Missing calendar day");
-    const intensity = [0.25, 0.5, 0.75].filter(
-      (n) => d.tokens > (levels[Math.floor(n * levels.length)] ?? 0),
-    ).length;
+    const intensity = thresholds.filter((threshold) => d.tokens > threshold).length;
     return {
       ...entry,
       date: d.date,

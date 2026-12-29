@@ -1,0 +1,265 @@
+import { execFile, execFileSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { promisify, stripVTControlCharacters } from "node:util";
+import { test, expect } from "vitest";
+
+function write(file: string, ...records: unknown[]) {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, records.map((r) => JSON.stringify(r)).join("\n") + "\n");
+}
+function claude(timestamp: string, tokens: number, cached = 0) {
+  return {
+    type: "assistant",
+    timestamp,
+    sessionId: "example",
+    requestId: timestamp,
+    message: {
+      role: "assistant",
+      id: timestamp,
+      model: "claude-sonnet-4-20250514",
+      usage: { input_tokens: tokens - cached, output_tokens: 0, cache_read_input_tokens: cached },
+    },
+  };
+}
+function syntheticEnv(home: string, path: string) {
+  return {
+    HOME: home,
+    PATH: path,
+    TZ: "UTC",
+    TERM: "xterm-256color",
+    CLAUDE_CONFIG_DIR: join(home, "claude"),
+    CODEX_HOME: join(home, "codex"),
+    PI_AGENT_DIR: join(home, "pi"),
+    GEMINI_DATA_DIR: join(home, "gemini"),
+    AMP_DATA_DIR: join(home, "amp"),
+  };
+}
+
+export function analyticsCases(bin: string, cwd: string, path: string) {
+  const year = ["--year", "2024"];
+  const env = syntheticEnv(join(cwd, "analytics"), path);
+  const piped = (daily: unknown[], ...options: string[]) =>
+    execFileSync(bin, [...year, "--stdin", ...options], {
+      cwd,
+      env,
+      encoding: "utf8",
+      input: JSON.stringify({ daily }),
+    });
+  const daily = (period: string, totalTokens: number, cacheReadTokens?: number) => ({
+    period,
+    totalTokens,
+    cacheReadTokens,
+    agents: [
+      { agent: "a", totalTokens: 2 },
+      { agent: "b", totalTokens: 3 },
+    ],
+  });
+  test("local year boundaries honor timezone and include the last local day", () => {
+    const home = syntheticEnv(join(cwd, "boundaries"), path);
+    write(
+      join(home.CLAUDE_CONFIG_DIR, "projects/-test/log.jsonl"),
+      claude("2023-12-31T23:30:00Z", 10),
+      claude("2024-01-01T00:30:00Z", 20),
+      claude("2024-12-31T23:30:00Z", 40),
+      claude("2025-01-01T00:30:00Z", 80),
+    );
+    const local = (TZ: string) =>
+      JSON.parse(
+        execFileSync(bin, [...year, "--json"], { cwd, env: { ...home, TZ }, encoding: "utf8" }),
+      );
+    expect(local("UTC")).toMatchObject({
+      days: 2,
+      total: 60,
+      peak: "2024-12-31",
+      end: "2024-12-31",
+    });
+    expect(local("Asia/Tokyo")).toMatchObject({ days: 1, total: 30, peak: "2024-01-01" });
+    expect(local("America/Los_Angeles")).toMatchObject({ days: 1, total: 120, peak: "2024-12-31" });
+  });
+  test("leap day counts once across agents and the earliest tied records win", () => {
+    const days = ["2024-03-01", "2024-02-28", "2024-02-29"].map((date) => daily(date, 5));
+    const first = { days: 3, start: "2024-02-28", end: "2024-03-01" };
+    expect(JSON.parse(piped(days, "--json"))).toMatchObject({
+      total: 15,
+      days: 3,
+      multi: 3,
+      streak: first,
+      peak: first.start,
+    });
+    const rows = [
+      daily("2024-03-02", 0),
+      daily("2024-03-03", 5),
+      daily("2024-03-04", 5),
+      daily("2024-03-05", 5),
+      daily("2024-03-07", 5),
+      ...days,
+    ];
+    expect(JSON.parse(piped(rows, "--json"))).toMatchObject({
+      days: 7,
+      streak: first,
+      peak: first.start,
+    });
+    expect(piped(rows, "--static")).toContain("3 days   /   FEB 28 — MAR 01");
+  });
+  test("current local year ends today, even across the date line", () => {
+    for (const TZ of ["Pacific/Kiritimati", "Pacific/Honolulu"]) {
+      const today = new Intl.DateTimeFormat("sv-SE", { timeZone: TZ }).format(new Date());
+      const year = Number(today.slice(0, 4));
+      const home = syntheticEnv(join(cwd, "current-" + year), path);
+      write(
+        join(home.CLAUDE_CONFIG_DIR, "projects/-test/log.jsonl"),
+        claude(new Date().toISOString(), 77, 0),
+      );
+      const current = JSON.parse(
+        execFileSync(bin, ["--json"], { cwd, env: { ...home, TZ }, encoding: "utf8" }),
+      );
+      expect(current).toMatchObject({
+        year,
+        end: today,
+        days: 1,
+        peak: today,
+        total: 77,
+        cacheShare: 0,
+      });
+      expect(current.data[0].date).toBe(year + "-01-01");
+      expect(current.data.at(-1).date).toBe(today);
+    }
+  });
+  test.skipIf(!["linux", "darwin"].includes(process.platform))(
+    "five local sources give the same calendar, charts and ranking across all outputs",
+    async () => {
+      const timestamp = "2024-12-02T12:00:00Z";
+      const model = "gpt-5";
+      for (const [day, tokens] of [
+        ["01", 5],
+        ["02", 10],
+      ] as const) {
+        const date = "2024-01-" + day;
+        write(
+          join(env.CODEX_HOME, "sessions/2024/01", day, "rollout-" + date + "-test.jsonl"),
+          ...[
+            { type: "session_meta", payload: { id: "codex-" + day } },
+            { type: "turn_context", payload: { model } },
+            {
+              type: "event_msg",
+              payload: {
+                type: "token_count",
+                info: {
+                  last_token_usage: {
+                    input_tokens: tokens,
+                    cached_input_tokens: 2,
+                    output_tokens: 0,
+                    total_tokens: tokens,
+                  },
+                },
+              },
+            },
+          ].map((row) => ({ ...row, timestamp: date + "T12:00:00Z" })),
+        );
+      }
+      write(
+        join(env.CLAUDE_CONFIG_DIR, "projects/-test/log.jsonl"),
+        claude("2024-03-03T12:00:00Z", 20),
+        claude("2024-03-04T12:00:00Z", 30),
+        claude("2024-03-05T12:00:00Z", 40),
+        claude(timestamp, 60, 35),
+      );
+      write(
+        join(env.PI_AGENT_DIR, "sessions/project/test.jsonl"),
+        { type: "session", version: 3, id: "test", timestamp, cwd: "/example" },
+        {
+          type: "message",
+          id: "1",
+          parentId: null,
+          timestamp,
+          message: { role: "assistant", model, usage: { input: 10, output: 0 } },
+        },
+      );
+      write(join(env.GEMINI_DATA_DIR, "tmp/project/chats/session-2024-12-02T12-00-aaaa1111.json"), {
+        sessionId: "session",
+        messages: [
+          {
+            id: "1",
+            type: "gemini",
+            model: "gemini-2.5-pro",
+            timestamp,
+            tokens: { input: 10, output: 0, total: 10 },
+          },
+        ],
+      });
+      const id = "T-aaaaaaaa-0000-4000-8000-000000000001";
+      write(join(env.AMP_DATA_DIR, "threads", id + ".json"), {
+        id,
+        usageLedger: { events: [{ id: "1", timestamp, model, tokens: { input: 10, output: 0 } }] },
+      });
+      const run = (option: string) =>
+        execFileSync(bin, [...year, option], { cwd, env, encoding: "utf8" });
+      const json = JSON.parse(run("--json"));
+
+      expect(json).toMatchObject({
+        total: 195,
+        days: 6,
+        multi: 1,
+        cacheShare: 0.2,
+        peak: "2024-12-02",
+        streak: { start: "2024-03-03", end: "2024-03-05", days: 3 },
+      });
+      expect(json.ranking).toEqual([
+        ["claude", 4],
+        ["codex", 2],
+        ["amp", 1],
+        ["gemini", 1],
+        ["pi", 1],
+      ]);
+      expect(json.sums).toEqual([15, 0, 90, 0, 0, 0, 0, 0, 0, 0, 0, 90]);
+      const plain = run("--static");
+      for (const text of [
+        "Tokens  195",
+        "20.0%",
+        "MAR 03 — MAR 05",
+        "DEC 02   /   90",
+        "claude on 4 of 6 active days",
+        "MAR reached 6.0× the volume of JAN",
+        "The Explorer",
+      ])
+        expect(plain).toContain(text);
+      const { stdout } = await promisify(execFile)(
+        "python3",
+        [
+          "-c",
+          "import os, pty, sys; sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:])))",
+          "sh",
+          "-c",
+          "stty rows 25 cols 76 && exec ./node_modules/.bin/ccusage-recap --year 2024",
+        ],
+        { cwd, env, timeout: 40000, maxBuffer: 8 * 1024 * 1024 },
+      );
+      const frames = stripVTControlCharacters(stdout).split(">_ ccusage-recap 2024");
+      const scene = (title: string) => frames.filter((f) => f.includes(title));
+      const has = (title: string, re: RegExp) =>
+        expect(
+          scene(title).some((f) => re.test(f)),
+          String(re),
+        ).toBe(true);
+      has("YOUR YEAR IN AI", /195 tokens.*6 active days.*20\.0% of tokens were cache reads/s);
+      has("YOUR RHYTHM", /Mon +░·+\s+Tue +░·+.*2 active days/s);
+      has(
+        "YOUR RHYTHM",
+        /Mon +░·{8}█·+█·+\s+Tue +░·{8}█·+.*Sun +·{8}█.*3 DAYS IN A ROW.*MAR 03 — MAR 05/s,
+      );
+      has(
+        "YOUR EVOLUTION",
+        /MAR +█{43} +90.*DEC +█{43} +90.*MAR reached 6\.0× the volume of JAN.*NOV \+ DEC accounted for 46\.2%/s,
+      );
+      has("YOUR COMPANIONS", /THROUGH FEB .*codex +█+·+ +2.*0 days with more than one agent/s);
+      has(
+        "YOUR COMPANIONS",
+        /THROUGH DEC 31.*claude +█+ +4.*codex +█+·+ +2.*amp +█+·+ +1.*gemini +█+·+ +1.*1 days? with more than one agent.*claude on 4 of 6 active days/s,
+      );
+      expect(scene("YOUR COMPANIONS").join("")).not.toMatch(/\bpi +█/);
+      has("YEAR IN REVIEW", /THE EXPLORER.*DEC 02 +\/ +90.*claude on 4 of 6 active days/s);
+    },
+    45000,
+  );
+}

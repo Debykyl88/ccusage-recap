@@ -1,3 +1,4 @@
+import { analyticsCases } from "./analytics-cases.js";
 import { stripVTControlCharacters } from "node:util";
 import { execFileSync, spawnSync, spawn } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -31,6 +32,7 @@ beforeAll(() => {
   );
 }, 60000);
 afterAll(() => rmSync(cwd, { recursive: true, force: true }));
+analyticsCases(bin, cwd, env.PATH);
 test("the installed command reproduces the 2024 prototype", () => {
   const run = (...args: string[]) =>
     spawnSync(bin, args, { input: fixture("daily.json"), cwd, env, encoding: "utf8" });
