@@ -96,7 +96,7 @@ ptyTest(
         `stty rows ${size} && ${command} ${flags}`,
       );
       expect(output).toContain("Tokens  15");
-      expect(output).toContain("codex on 1 of 1 active days");
+      expect(output).toMatch(/codex on 1 of 1 active day$/m);
       expect(output).not.toContain("\x1b");
     }
     const json = plainTerminal(
@@ -242,6 +242,8 @@ test("invalid dates, totals and breakdowns fail before writing a report", () => 
     [[{ ...importedDay, cacheReadTokens: -1 }], /cache/],
     [[{ ...importedDay, agents: undefined }], /--by-agent/],
     [[{ ...importedDay, agents: [] }], /--by-agent/],
+    [[{ ...importedDay, agents: [{}] }], /--by-agent/],
+    [[{ ...importedDay, agents: [{ agent: "codex", totalTokens: 0 }] }], /--by-agent/],
     [[{ ...importedDay, agents: [{ agent: "codex", totalTokens: -1 }] }], /token/],
     [[{ ...importedDay, agents: [{ agent: privateMarker + "\n", totalTokens: 1 }] }], /agent/],
   ];
@@ -356,7 +358,20 @@ test("offline local usage matches the installed ccusage combined daily export", 
   const files = readdirSync(home, { recursive: true });
   const options = { cwd: home, env: isolated, encoding: "utf8" } as const;
   const args = ["--year", "2024", "--json"];
-  const local = execFileSync(bin, args, options);
+  // Trace only the installed report, following the ccusage launcher and native child.
+  const trace = join(cwd, "network.trace");
+  const local = process.env.RECAP_STRACE
+    ? execFileSync(
+        process.env.RECAP_STRACE,
+        ["-f", "-qq", "-e", "trace=%network", "-o", trace, bin, ...args],
+        options,
+      )
+    : execFileSync(bin, args, options);
+  if (process.env.RECAP_STRACE) {
+    expect(readFileSync(trace, "utf8")).not.toMatch(
+      /(?:connect|sendto|sendmsg|sendmmsg)\(.*AF_INET/,
+    );
+  }
   expect(readdirSync(home, { recursive: true })).toEqual(files);
   expect(JSON.parse(local)).toMatchObject({
     days: 2,

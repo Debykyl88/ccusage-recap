@@ -93,7 +93,7 @@ export function interactive(
     const child = spawn("python3", ["-c", bridge, bin, "--year", "2024"], {
       cwd,
       env,
-      timeout: steps.length > 1 ? 45000 : 6000,
+      timeout: steps.length !== 1 ? 45000 : 6000,
     });
     let text = "",
       offset = 0;

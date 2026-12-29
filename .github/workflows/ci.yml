@@ -24,4 +24,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm build
+      - name: Enable network tracing for the offline CLI test
+        run: |
+          command -v strace || sudo apt-get install -y strace
+          echo "RECAP_STRACE=$(command -v strace)" >> "$GITHUB_ENV"
       - run: pnpm test

@@ -1,12 +1,21 @@
-import { execFile, execFileSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
-import { promisify, stripVTControlCharacters } from "node:util";
+import { stripVTControlCharacters } from "node:util";
+import { interactive } from "./terminal.js";
 import { test, expect } from "vitest";
 
 function write(file: string, ...records: unknown[]) {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, records.map((r) => JSON.stringify(r)).join("\n") + "\n");
+}
+function writeAmp(dir: string, timestamp: string) {
+  const model = "gpt-5";
+  const id = "T-aaaaaaaa-0000-4000-8000-000000000001";
+  write(join(dir, "threads", id + ".json"), {
+    id,
+    usageLedger: { events: [{ id: "1", timestamp, model, tokens: { input: 10, output: 0 } }] },
+  });
 }
 function claude(timestamp: string, tokens: number, cached = 0) {
   return {
@@ -176,7 +185,48 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
     });
   });
 
-  test.skipIf(!["linux", "darwin"].includes(process.platform))(
+  const terminalTest = test.skipIf(!["linux", "darwin"].includes(process.platform));
+  const march = (n: number) =>
+    claude("2024-03-" + String(n + 1).padStart(2, "0") + "T12:00:00Z", 20);
+  terminalTest.each([
+    [
+      "The Accelerator",
+      [claude("2024-02-01T12:00:00Z", 2), march(0)],
+      "MAR reached 10.0× the volume of FEB",
+    ],
+    [
+      "The Unstoppable",
+      Array.from({ length: 30 }, (_, i) => march(i)),
+      "30 consecutive active days   /   MAR 01 — MAR 30",
+    ],
+    ["The Multitasker", [march(0), march(1)], "Multiple agents on 1 of 2 active days"],
+  ] as const)(
+    "explains %s on screen",
+    async (title, records, evidence) => {
+      const home = syntheticEnv(join(cwd, title), path);
+      write(join(home.CLAUDE_CONFIG_DIR, "projects/-test/log.jsonl"), ...records);
+      if (title === "The Multitasker") writeAmp(home.AMP_DATA_DIR, march(0).timestamp);
+      const run = (option: string) =>
+        execFileSync(bin, [...year, option], { cwd, env: home, encoding: "utf8" });
+      expect(JSON.parse(run("--json")).title).toBe(title);
+      expect(run("--static")).toContain(title);
+      const output = stripVTControlCharacters(
+        await interactive(cwd, home, bin, [
+          ["YOUR YEAR IN AI", "\x1b[C".repeat(4)],
+          ["YEAR IN REVIEW", "q"],
+        ]),
+      );
+      const personality = output.slice(
+        output.indexOf("YOUR PERSONALITY"),
+        output.indexOf("YEAR IN REVIEW"),
+      );
+      expect(personality).toContain(title.toUpperCase().split("").join(" "));
+      expect(personality).toContain(evidence);
+      expect(output.slice(output.indexOf("YEAR IN REVIEW"))).toContain(title.toUpperCase());
+    },
+    15000,
+  );
+  terminalTest(
     "five local sources give the same calendar, charts and ranking across all outputs",
     async () => {
       const timestamp = "2024-12-02T12:00:00Z";
@@ -238,11 +288,7 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
           },
         ],
       });
-      const id = "T-aaaaaaaa-0000-4000-8000-000000000001";
-      write(join(env.AMP_DATA_DIR, "threads", id + ".json"), {
-        id,
-        usageLedger: { events: [{ id: "1", timestamp, model, tokens: { input: 10, output: 0 } }] },
-      });
+      writeAmp(env.AMP_DATA_DIR, timestamp);
       const run = (option: string) =>
         execFileSync(bin, [...year, option], { cwd, env, encoding: "utf8" });
       const json = JSON.parse(run("--json"));
@@ -274,17 +320,7 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
         "The Explorer",
       ])
         expect(plain).toContain(text);
-      const { stdout } = await promisify(execFile)(
-        "python3",
-        [
-          "-c",
-          "import os, pty, sys; sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:])))",
-          "sh",
-          "-c",
-          "stty rows 25 cols 76 && exec ./node_modules/.bin/ccusage-recap --year 2024",
-        ],
-        { cwd, env, timeout: 40000, maxBuffer: 8 * 1024 * 1024 },
-      );
+      const stdout = await interactive(cwd, env, bin, []);
       const frames = stripVTControlCharacters(stdout).split(">_ ccusage-recap 2024");
       const scene = (title: string) => frames.filter((f) => f.includes(title));
       const has = (title: string, re: RegExp) =>
@@ -305,7 +341,7 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
       has("YOUR COMPANIONS", /THROUGH FEB .*codex +█+·+ +2.*0 days with more than one agent/s);
       has(
         "YOUR COMPANIONS",
-        /THROUGH DEC 31.*claude +█+ +4.*codex +█+·+ +2.*amp +█+·+ +1.*gemini +█+·+ +1.*1 days? with more than one agent.*claude on 4 of 6 active days/s,
+        /THROUGH DEC 31.*claude +█+ +4.*codex +█+·+ +2.*amp +█+·+ +1.*gemini +█+·+ +1.*1 day with more than one agent.*claude on 4 of 6 active days/s,
       );
       expect(scene("YOUR COMPANIONS").join("")).not.toMatch(/\bpi +█/);
       has("YOUR PERSONALITY", /T H E   E X P L O R E R.*5 distinct agents across 6 active days/s);

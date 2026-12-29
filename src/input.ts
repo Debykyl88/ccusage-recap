@@ -50,7 +50,7 @@ function count(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 function activeAgents(value: unknown): string[] {
-  if (!list(value) || !value.length) throw new InputError("Use ccusage daily --by-agent --json");
+  if (!list(value)) throw new InputError("Use ccusage daily --by-agent --json");
   const names = new Set<string>();
   for (const item of value) {
     if (!record(item)) throw new InputError("Invalid agent entry");
@@ -61,6 +61,7 @@ function activeAgents(value: unknown): string[] {
       throw new InputError("Invalid agent name");
     names.add(item.agent);
   }
+  if (!names.size) throw new InputError("Use ccusage daily --by-agent --json with active agents");
   return [...names];
 }
 
