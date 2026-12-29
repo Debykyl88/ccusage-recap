@@ -1,6 +1,6 @@
 import { analyticsCases } from "./analytics-cases.js";
 import { stripVTControlCharacters } from "node:util";
-import { execFileSync, spawnSync, spawn } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
   renameSync,
   readdirSync,
@@ -15,6 +15,8 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { test, expect, afterAll, beforeAll } from "vitest";
 import { titleCases } from "./title-cases.js";
+
+import { syntheticHome, plainTerminal, interactive, terminalState } from "./terminal.js";
 
 const cwd = mkdtempSync(join(tmpdir(), "recap-install-"));
 const bin = join(cwd, "node_modules/.bin/ccusage-recap");
@@ -71,37 +73,61 @@ test("the installed command matches the 2024 reference recap", () => {
   expect(run("--year", "bad").status).toBe(1);
 });
 
-// A real PTY exercises the interactive path the static fixtures cannot reach.
-test.skipIf(!["linux", "darwin"].includes(process.platform))(
+const ptyTest = test.skipIf(!["linux", "darwin"].includes(process.platform));
+ptyTest(
+  "prints plain text immediately without interaction or motion",
+  () => {
+    const local = syntheticHome(env, cwd);
+    const command = "./node_modules/.bin/ccusage-recap --year 2024";
+    for (const [flags, size, extra] of [
+      ["--static", "25 cols 76", {}],
+      ["< /dev/null", "25 cols 76", {}],
+      ["| cat", "25 cols 76", {}],
+      ["", "25 cols 75", {}],
+      ["", "24 cols 76", {}],
+      ["", "25 cols 76", { CI: "1" }],
+      ["", "25 cols 76", { TERM: "dumb" }],
+      ["", "25 cols 76", { NO_COLOR: "" }],
+      ["", "25 cols 76", { NO_MOTION: "" }],
+    ] as const) {
+      const output = plainTerminal(
+        cwd,
+        { ...local, ...extra },
+        `stty rows ${size} && ${command} ${flags}`,
+      );
+      expect(output).toContain("Tokens  15");
+      expect(output).toContain("codex on 1 of 1 active days");
+      expect(output).not.toContain("\x1b");
+    }
+    const json = plainTerminal(
+      cwd,
+      { ...local, NO_COLOR: "1" },
+      `stty rows 25 cols 76 && ${command} --static --json`,
+    );
+    expect(JSON.parse(json)).toMatchObject({ total: 15 });
+  },
+  30000,
+);
+
+function expectRestored(output: string) {
+  expect(output).toMatch(/shell-ok\s+received:shell-ok/);
+  expect(terminalState(output)).toEqual({ visible: true, colored: false });
+}
+ptyTest.each(["Q", "\x03", "SIGINT", "SIGTERM", "SIGHUP", "resize"])(
+  "restores the terminal after %s",
+  async (action) => {
+    const output = await interactive(cwd, syntheticHome(env, cwd), bin, [["SPACE pause", action]]);
+    expectRestored(output);
+  },
+  10000,
+);
+
+ptyTest(
   "plays the six scenes from synthetic local history",
   async () => {
-    const sessions = join(env.CODEX_HOME, "sessions/2024/02/29");
-    mkdirSync(sessions, { recursive: true });
-    const timestamp = "2024-02-29T12:00:00Z";
-    const events = [
-      { type: "session_meta", payload: { id: "synthetic" } },
-      { type: "turn_context", payload: { model: "gpt-5" } },
-      {
-        type: "event_msg",
-        payload: {
-          type: "token_count",
-          info: {
-            last_token_usage: {
-              input_tokens: 10,
-              cached_input_tokens: 2,
-              output_tokens: 5,
-              total_tokens: 15,
-            },
-          },
-        },
-      },
-    ];
-    writeFileSync(
-      join(sessions, "rollout-2024-02-29-synthetic.jsonl"),
-      events.map((event) => JSON.stringify({ timestamp, ...event })).join("\n") + "\n",
-    );
+    const local = syntheticHome(env, cwd);
     const json: unknown = JSON.parse(
-      execFileSync(bin, ["--year", "2024", "--json"], { cwd, env, encoding: "utf8" }),
+      execFileSync(bin, ["--year", "2024", "--json"], { cwd, env: local, encoding: "utf8" }),
     );
     expect(json).toMatchObject({
       total: 15,
@@ -110,38 +136,16 @@ test.skipIf(!["linux", "darwin"].includes(process.platform))(
       ranking: [["codex", 1]],
       multi: 0,
     });
-    const command = "stty rows 30 cols 90 && exec ./node_modules/.bin/ccusage-recap --year 2024";
-    const args = [
-      "-c",
-      "import os, pty, sys; sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:])))",
-      "sh",
-      "-c",
-      command,
-    ];
-    const output = await new Promise<string>((resolve, reject) => {
-      const child = spawn("python3", args, { cwd, env, timeout: 40000 });
-      let text = "";
-      const steps: [string, string][] = [
-        ["YOUR YEAR IN AI", " \x1b[C"],
-        ["YOUR RHYTHM", "\x1b[D"],
-        ["YOUR YEAR IN AI", " "],
-      ];
-      let offset = 0;
-      child.stdout.setEncoding("utf8").on("data", (chunk) => {
-        text += chunk;
-        const step = steps[0];
-        if (step && text.indexOf(step[0], offset) >= 0) {
-          offset = text.length;
-          child.stdin.write(step[1]);
-          steps.shift();
-        }
-      });
-      child.stderr.on("data", (chunk) => {
-        text += chunk;
-      });
-      child.on("error", reject);
-      child.on("close", (code) => (code === 0 ? resolve(text) : reject(Error(text.slice(-500)))));
-    });
+    const output = await interactive(cwd, local, bin, [
+      ["YOUR YEAR IN AI", " \x1b[C"],
+      // Hold longer than Rhythm would play. Left must still return to the intro.
+      ["YOUR RHYTHM", "\x1b[D", 6],
+      ["YOUR YEAR IN AI", " "],
+    ]);
+    expectRestored(output);
+    const visible = stripVTControlCharacters(output);
+    const rows = visible.split(/[\r\n]+/);
+    expect(rows.every((row) => row.length <= 76)).toBe(true);
     let previous = -1;
     for (const title of [
       "YOUR YEAR IN AI",
@@ -153,16 +157,17 @@ test.skipIf(!["linux", "darwin"].includes(process.platform))(
       "YOUR PERSONALITY",
       "YEAR IN REVIEW",
     ]) {
-      const position = output.indexOf(title, previous + 1);
+      const position = visible.indexOf(title, previous + 1);
       expect(position, output.slice(-350)).toBeGreaterThan(previous);
       previous = position;
     }
-    const reveal = stripVTControlCharacters(
-      output.slice(output.indexOf("YOUR PERSONALITY"), output.indexOf("YEAR IN REVIEW")),
+    const reveal = visible.slice(
+      visible.indexOf("YOUR PERSONALITY"),
+      visible.indexOf("YEAR IN REVIEW"),
     );
     expect(reveal).toContain("Y E A R   I N   C O D E");
     expect(reveal).toContain("1 active day   /   15 tokens");
-    const card = stripVTControlCharacters(output.slice(output.lastIndexOf("YEAR IN REVIEW")));
+    const card = visible.slice(visible.lastIndexOf("YEAR IN REVIEW"));
     expect(card).toMatch(/2024 +\/ +YEAR IN CODE/);
     expect(card).toMatch(/Tokens +15/);
     expect(card).toMatch(/Active days +1/);
@@ -170,7 +175,7 @@ test.skipIf(!["linux", "darwin"].includes(process.platform))(
     expect(card).toContain("codex on 1 of 1 active day");
     expect(card).toMatch(/Multiple agents +0 days/);
   },
-  45000,
+  50000,
 );
 
 test("a missing agent count does not discard the recorded agents", () => {

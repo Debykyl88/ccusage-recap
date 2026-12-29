@@ -12,10 +12,10 @@ export function canAnimate() {
     input.isTTY &&
     out.isTTY &&
     fits() &&
-    !process.env.CI &&
+    process.env.CI === undefined &&
     process.env.TERM !== "dumb" &&
-    !process.env.NO_COLOR &&
-    !process.env.NO_MOTION
+    process.env.NO_COLOR === undefined &&
+    process.env.NO_MOTION === undefined
   );
 }
 function foreground(hex: string) {
@@ -65,14 +65,13 @@ export const terminal: Display = {
     input.setRawMode(true);
     input.on("keypress", keypress);
     out.on("resize", resize);
-    process.on("SIGTERM", quit);
-    process.on("SIGINT", quit);
+    const interruptions = ["SIGTERM", "SIGINT", "SIGHUP"] as const;
+    for (const signal of interruptions) process.on(signal, quit);
     out.write("\x1b[?25l" + "\n".repeat(viewport.height - 1));
     return () => {
       input.off("keypress", keypress);
       out.off("resize", resize);
-      process.off("SIGTERM", quit);
-      process.off("SIGINT", quit);
+      for (const signal of interruptions) process.off(signal, quit);
       input.setRawMode(raw);
       input.pause();
       out.write("\x1b[0m\x1b[?25h\n");
