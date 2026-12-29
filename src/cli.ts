@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-import { createRequire } from "node:module";
-import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
-import { readFileSync } from "node:fs";
-import { parseReport } from "./report.js";
-import { show } from "./show.js";
+import { readDaily } from "./input.js";
+import { report } from "./report.js";
+import { plain } from "./format.js";
+import { play } from "./playback.js";
+import { canAnimate, terminal } from "./terminal.js";
 try {
   const { values: o } = parseArgs({
     options: {
@@ -27,34 +27,13 @@ try {
     throw Error("Expected --year YYYY");
   const end =
     year === now.getFullYear() ? new Intl.DateTimeFormat("sv-SE").format(now) : year + "-12-31";
-  const raw = o.stdin
-    ? readFileSync(0, "utf8")
-    : execFileSync(
-        process.execPath,
-        [
-          createRequire(import.meta.url).resolve("ccusage/src/cli.js"),
-          "daily",
-          "--by-agent",
-          "--offline",
-          "--no-cost",
-          "--json",
-          "--since",
-          year + "-01-01",
-          "--until",
-          end,
-          "--timezone",
-          Intl.DateTimeFormat().resolvedOptions().timeZone,
-        ],
-        {
-          encoding: "utf8",
-          maxBuffer: 128 * 1024 * 1024,
-          stdio: ["ignore", "pipe", "inherit"],
-        },
-      );
-  const stats = parseReport(raw, year, end);
-  if (o.json) console.log(JSON.stringify(stats, null, 2));
-  else if (stats.peak === null) console.log("No recorded usage in " + year);
-  else show(stats, o.static);
+
+  const period = { year, end };
+  const stats = report(readDaily(Boolean(o.stdin), period), period);
+  if (o.json) console.log(JSON.stringify(stats.json, null, 2));
+  else if (!stats.insights) console.log("No recorded usage in " + year);
+  else if (o.static || o.stdin || !canAnimate()) console.log(plain(stats));
+  else play(stats, terminal);
 } catch (e) {
   console.error(
     "ccusage-recap: " +
