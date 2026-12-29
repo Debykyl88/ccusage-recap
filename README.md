@@ -1,34 +1,68 @@
 # ccusage-recap
 
-Watch your year with AI coding agents in six terminal scenes. See when you were most active, which agents you used together and how your token usage changed. The final card stays on screen for a screenshot.
-
-An independent, unofficial CLI powered by [ccusage](https://github.com/ccusage/ccusage). Requires Node.js 20+ and a platform supported by ccusage 20.1.6. Keep npm optional dependencies enabled for the native ccusage executable.
-
-## Quick start
-
-Run the current year through today with local logs. The first run may download the package and its dependencies from npm.
+**Your year with AI coding agents, in the terminal.** Replay your activity day by day, see which agents you used most, and get a final card you can screenshot.
 
 ```sh
 npx ccusage-recap
 ```
 
-Choose a year, get plain text or export JSON.
+![Six terminal scenes showing an activity calendar, monthly token usage, agent rankings and a final card for The Orchestrator](docs/assets/recap.gif)
+
+_Accelerated demo with synthetic Claude Code, Codex and Amp logs. The full animation takes about 26 seconds._
+
+[Quick start](#quick-start) · [CLI options](#cli-options) · [How to read the recap](#how-to-read-the-recap) · [Awards](#personality-and-achievements) · [Troubleshooting](#troubleshooting) · [Contributing](CONTRIBUTING.md)
+
+## Quick start
+
+You'll need **Node.js 20+** and local usage logs from an agent supported by [ccusage](https://github.com/ccusage/ccusage). Run the command from any directory on the machine where you use your agents. This unofficial CLI includes ccusage as a dependency. No separate installation is needed.
 
 ```sh
+# Current year through today
+npx ccusage-recap
+
+# A specific calendar year
 npx ccusage-recap --year 2025
-npx ccusage-recap --static
-npx ccusage-recap --json
 ```
 
-For a persistent installation, run `npm install --global ccusage-recap` and use `ccusage-recap` directly. A separate ccusage installation is only needed if you want to generate your own export with the upstream CLI.
+For animation, open a true-color terminal at least **76 columns × 25 rows**. Press **Space** to pause or resume, **← / →** to change scenes, or **Q** to quit. Let the recap finish to leave the final card on screen.
+
+Prefer a global install? Run `npm install -g ccusage-recap`, then use `ccusage-recap` without `npx`.
+
+## CLI options
+
+| Option         | What it does                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------ |
+| `--year YYYY`  | Select a year from 1000 to 9999. Defaults to the current year in your local timezone.      |
+| `--static`     | Print a text report with every achievement.                                                |
+| `--json`       | Write the report as JSON. Takes precedence over `--static`.                                |
+| `--stdin`      | Read a combined ccusage daily export instead of scanning local logs. Outputs text or JSON. |
+| `-h`, `--help` | Show usage without reading logs.                                                           |
+
+### Use the recap in a script
 
 ```sh
-ccusage daily --offline --by-agent --json --no-cost | ccusage-recap --stdin
+npx ccusage-recap --year 2025 --static
+npx ccusage-recap --year 2025 --json > recap-2025.json
+
+# Extract the final card's highlights with jq
+jq '{year, title, days, total, highlights}' recap-2025.json
 ```
 
-### Sample text report
+The report includes agents ranked by active days in `ranking`, twelve monthly token totals in `sums`, and daily activity in `data`. For the current year, `data` ends today. Other years run through December 31.
 
-This example uses synthetic data for two days.
+### Try it without local logs
+
+Pipe this synthetic example into the CLI. You should see **105 tokens**, a **two-day streak** across leap day and a **20% cache share**.
+
+```sh
+echo '{"daily":[
+  {"period":"2024-02-29","totalTokens":5,"cacheReadTokens":1,"agents":[{"agent":"codex","totalTokens":2},{"agent":"claude","totalTokens":3}]},
+  {"period":"2024-03-01","totalTokens":100,"cacheReadTokens":20,"agents":[{"agent":"codex","totalTokens":100}]}
+]}' | npx ccusage-recap --stdin --year 2024
+```
+
+<details>
+<summary>See the expected text report</summary>
 
 ```text
 2024 / The Accelerator / through 2024-12-31
@@ -50,19 +84,46 @@ The 10x Developer  MAR reached 20.0× the volume of FEB
 The Friday Deployer  Fridays led with 100 tokens
 ```
 
-## Playback and privacy
+</details>
 
-Use a true-color terminal at least 76 columns by 25 rows. Space pauses, arrows navigate, Q quits. Redirected output, small terminals, NO_COLOR and NO_MOTION use text. The animation runs for 26 seconds.
+### Import an existing ccusage export
 
-The installed CLI runs ccusage with `--offline` and `--no-cost`. Installation may access npm. No upload, log storage or telemetry by this wrapper. JSON includes daily totals and agent names. Treat exported data as personal. Missing logs may shorten streaks. Day boundaries use your system timezone. With --stdin, supply combined daily rows grouped in that timezone.
+If you already use the `ccusage` executable, generate a combined daily report with a per-agent breakdown. Use the same timezone for both commands.
 
-## Input and metrics
+```sh
+ccusage daily --offline --by-agent --json --no-cost > daily.json
+npx ccusage-recap --year 2025 --stdin --json < daily.json
+```
 
-The calendar shows January through December. Colored squares indicate token volume and orange diamonds mark your longest streak. Dots indicate days without records. Faint dots mark future dates in terminals that support dim text.
+`--stdin` expects a single JSON document with a `daily` array from **ccusage daily**. The recap's own JSON uses a different schema. Each daily row needs a unique date (`period` or `date` in `YYYY-MM-DD` format) and a nonnegative integer `totalTokens`. Active dates need at least one agent with a positive token count.
 
-Choose a four-digit year from 1000 to 9999. For the current year, statistics and JSON include dates only through today. Other years end on December 31. For `--stdin`, send one JSON document with a `daily` array. Each row needs a calendar date (`period` or `date`, YYYY-MM-DD) and a nonnegative integer `totalTokens`. Include an `agents` breakdown for active dates. Missing cache counts make the cache share unavailable. Empty history succeeds. Invalid input and local scan failures leave stdout empty and return a nonzero status. Use `--json` for machine-readable output even when `--static` is set.
+## How to read the recap
 
-Each day with positive tokens counts once. Agent rankings count active days and can overlap. The animation shows the top four. Cache share is cacheReadTokens divided by totalTokens.
+| Scene            | What to look for                                                                                                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Your Year in AI  | Total tokens, active days and the share of tokens read from cache.                                                                                                             |
+| Your Rhythm      | A Monday-first calendar. Squares show four levels of token volume. Orange diamonds mark your longest streak. Dots mark days without records, and faint dots mark future dates. |
+| Your Evolution   | Monthly totals on one scale. A later peak month is compared with the first active month. Otherwise you see the peak month's share.                                             |
+| Your Companions  | The top four agents by active days and the number of days you used more than one.                                                                                              |
+| Your Personality | Your title and the recorded activity that earned it.                                                                                                                           |
+| Year in Review   | A screenshot-ready card with your peak day, streak, weekly activity and up to three achievements.                                                                              |
+
+A day counts once when its combined token total is positive. Each active agent gets credit for that day, so agent counts can overlap. Missing days break streaks. Cache share is the sum of cache reads divided by total tokens. If any active day lacks cache data, the share is unavailable.
+
+## Privacy
+
+Installation and `npx` may contact npm. The installed CLI scans local logs with `ccusage daily --offline --no-cost`. The wrapper does not upload or store your logs and sends no telemetry. Reports omit prompts, project paths and costs.
+
+**Review exports before sharing.** JSON includes daily token counts and agent names. The final card also reveals activity dates and usage totals.
+
+## Troubleshooting
+
+| Symptom           | What to check                                                                                                                                                                 |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| I only see text   | Run directly in a terminal with interactive input and output. Check the window size, `TERM=dumb`, and whether `CI`, `NO_COLOR` or `NO_MOTION` is set, even to an empty value. |
+| No recorded usage | Check the year and run on the machine that holds your logs. Empty history exits successfully. Try the synthetic example above to check the CLI itself.                        |
+| ccusage failed    | Keep npm optional dependencies enabled. The local scan needs a native binary for your platform from ccusage 20.1.6. You can also import a daily export with `--stdin`.        |
+| My import fails   | Use `daily --by-agent --json`, check for duplicate dates and inspect stderr. Invalid input and failed scans exit nonzero with empty stdout.                                   |
 
 ## Personality and achievements
 
@@ -120,56 +181,10 @@ Three additional achievements only appear as badges. **The 10x Developer** uses 
 
 </details>
 
-## Development
+## Contributing
 
-Use Node.js 26 and the pnpm version pinned in the package manifest. The installed CLI runs on Node.js 20+ without a TypeScript loader. Development and CI use Python 3.9+ on macOS or Linux to run the interactive smoke test in a pseudoterminal.
-
-```sh
-pnpm install --frozen-lockfile
-pnpm typecheck
-pnpm lint
-pnpm format:check
-pnpm build
-pnpm test
-npm pack
-```
-
-Packing rebuilds the ESM output from scratch. The installed CLI tests use npm to install the local archive into a temporary directory, so the tests may need registry access. Set `RECAP_NODE` to an absolute Node executable path to run the installed command with another runtime. GitHub Actions checks Node 20 and 26.
-
-The synthetic 2024 text and JSON fixtures came from the JavaScript prototype at `14d64fe`. The fixtures also reflect singular day labels and the personality and achievement fields. The JSON example retains only active dates to keep the baseline readable. Check the ccusage launcher and combined JSON format before upgrading the pinned runtime dependency.
-
-### Check the installed CLI
-
-Run `pnpm exec vitest run test/installed.test.ts -t 'archive ships|offline local'` after installing development dependencies. The tests inspect the tarball, install it in a temporary directory and run the command with only Node on PATH. A synthetic Claude log straddles both ends of 2024 in Asia/Bangkok. The pinned ccusage export should contain January 1 and December 31 with 17 tokens each. The test pipes that export through `--stdin` and compares the full JSON output with the local scan. It also checks the current year with no flags and verifies that the temporary home acquired no new files.
-
-On Linux, set `RECAP_STRACE` to the absolute path of `strace` to check the local scan and its children for IPv4 and IPv6 connection or send attempts. CI enables this check after installation.
-
-### Verify the six-scene recap from a tarball
-
-From the checkout, run the following on macOS or Linux after `pnpm install --frozen-lockfile`.
-
-```sh
-pnpm exec vitest run test/installed.test.ts -t 'five local sources'
-```
-
-The test packs and installs the CLI in a temporary directory. It sets up an isolated home with synthetic Claude, Codex, Amp, Gemini and Pi logs in UTC. It runs the installed `ccusage-recap --year 2024` unattended in a 76×25 pseudoterminal and compares the result with `--static` and `--json`. No personal logs are needed.
-
-Expect about 26 seconds of playback, plus setup time. Your Year in AI counts up to 195 tokens. Your Rhythm highlights March 3–5. Your Evolution shows March and December tied at 90 tokens each. Your Companions ends with Claude in front. Your Personality explains The Agent Whisperer with five distinct agents across six days.
-
-After exit, Year in Review should still fit on screen with the following figures.
-
-| 2024 · The Agent Whisperer | Expected result                                                      |
-| -------------------------- | -------------------------------------------------------------------- |
-| Tokens and cache reads     | 195 and 20.0%                                                        |
-| Active days                | 6                                                                    |
-| Longest streak             | March 3–5, 3 days                                                    |
-| Peak day                   | December 2, 90 tokens                                                |
-| Top agent                  | claude on 4 of 6 active days                                         |
-| Multiple agents            | 1 day                                                                |
-| Weekly tokens              | Weeks 1, 9, 10 and 49 show ▃, ▄, ▇ and █. All other weeks are blank. |
-
-The test checks for synthetic prompts, paths, project names and costs in the animation, text and JSON. JSON contains personal daily activity and agent names. Review the file before sharing it.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, synthetic fixtures, terminal tests and pull requests. [Open an issue](https://github.com/drugoi/ccusage-recap/issues/new) to report a bug or propose an idea.
 
 ## License
 
-[MIT](https://github.com/drugoi/ccusage-recap/blob/main/LICENSE)
+[MIT](LICENSE)
