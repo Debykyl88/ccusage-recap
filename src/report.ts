@@ -34,13 +34,22 @@ function activeAgents(value: unknown): string[] {
   if (!list(value)) throw Error("Use ccusage daily --by-agent --json");
   const names = new Set<string>();
   for (const item of value) {
-    if (!record(item) || !count(item.totalTokens)) throw Error("Invalid agent token count");
+    if (!record(item)) throw Error("Invalid agent entry");
+    if (item.totalTokens == null) continue;
+    if (!count(item.totalTokens)) throw Error("Invalid agent token count");
     if (!item.totalTokens) continue;
     if (typeof item.agent !== "string" || !/^[a-z0-9_-]{1,40}$/i.test(item.agent))
       throw Error("Invalid agent name");
     names.add(item.agent);
   }
   return [...names];
+}
+export function rankAgents(days: readonly Day[]) {
+  const counts = new Map<string, number>();
+  for (const { agents } of days) {
+    for (const name of agents) counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return [...counts].sort((a, b) => b[1] - a[1]);
 }
 export function parseReport(raw: string, year: number, end: string): Report {
   const input: unknown = JSON.parse(raw);
@@ -72,8 +81,7 @@ export function report(rows: unknown, year: number, end = year + "-12-31"): Repo
     cache = cache !== null && count(c) ? cache + c : null;
     d.agents = activeAgents(agents);
   }
-  const counts = new Map<string, number>(),
-    sums = Array<number>(12).fill(0);
+  const sums = Array<number>(12).fill(0);
   let total = 0,
     days = 0,
     multi = 0,
@@ -94,9 +102,8 @@ export function report(rows: unknown, year: number, end = year + "-12-31"): Repo
     if (!run) runStart = date;
     if (++run > (streak?.days ?? 0)) streak = { days: run, start: runStart, end: date };
     if (agents.length > 1) multi++;
-    for (const name of agents) counts.set(name, (counts.get(name) ?? 0) + 1);
   }
-  const ranking = [...counts].sort((a, b) => b[1] - a[1]);
+  const ranking = rankAgents(data);
   const max = Math.max(...sums),
     first = sums.find(Boolean),
     top = sums.indexOf(max);

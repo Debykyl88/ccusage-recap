@@ -1,5 +1,7 @@
-import type { ActiveReport } from "./report.js";
+import { rankAgents, type ActiveReport } from "./report.js";
 const height = 25;
+type Cell = readonly [color: number, glyph: string];
+const blank: Cell = [0, " "];
 function at<T>(items: readonly T[], index: number): T {
   const item = items[index];
   if (item === undefined) throw new RangeError("Missing display value at index " + index);
@@ -79,10 +81,10 @@ export function presentation(stats: ActiveReport) {
     const k = starts.slice(1, -1).filter((x) => time >= x).length,
       t = time - at(starts, k),
       len = at(starts, k + 1) - at(starts, k);
-    const a = Array.from({ length: height }, () => Array<string>(76).fill("0 "));
+    const a = Array.from({ length: height }, () => Array<Cell>(76).fill(blank));
     function put(x: number, y: number, s: string, c = 1) {
       for (const ch of s) {
-        if (a[y] && x >= 0 && x < 76) a[y][x] = c + ch;
+        if (a[y] && x >= 0 && x < 76) a[y][x] = [c, ch];
         x++;
       }
     }
@@ -202,11 +204,7 @@ export function presentation(stats: ActiveReport) {
     if (k === 3) {
       const n = Math.min(data.length, Math.floor(data.length * clamp(t / 3.12)) + 1);
       mid(4, "ACTIVE DAYS BY AGENT    /    THROUGH " + label(at(data, n - 1).date), 1);
-      const counts = new Map<string, number>();
-      for (const d of data.slice(0, n))
-        for (const name of d.agents) counts.set(name, (counts.get(name) || 0) + 1);
-      [...counts]
-        .sort((a, b) => b[1] - a[1])
+      rankAgents(data.slice(0, n))
         .slice(0, 4)
         .forEach(([name, num], r) => {
           const y = 7 + 3 * r,
@@ -283,7 +281,7 @@ export function presentation(stats: ActiveReport) {
       type(20, "$ npx ccusage-recap --year " + year, 1.1, 1);
     }
     if (k < 5 && len - t < 0.18)
-      for (let y = 3; y < 23; y++) if ((y - 3) / 20 < 1 - (len - t) / 0.18) at(a, y).fill("0 ");
+      for (let y = 3; y < 23; y++) if ((y - 3) / 20 < 1 - (len - t) / 0.18) at(a, y).fill(blank);
     return a;
   }
   return { frame, plain };
@@ -347,9 +345,7 @@ export function show(stats: ActiveReport, forceStatic = false) {
         frame(Math.min(time, 25.99))
           .map((row) =>
             row
-              .map((cell) => {
-                const c = Number(cell.charAt(0)),
-                  v = cell.slice(1);
+              .map(([c, v]) => {
                 if (col === c) return v;
                 col = c;
                 return (

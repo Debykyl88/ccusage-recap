@@ -34,20 +34,26 @@ test("the installed command reproduces the 2024 prototype", () => {
   const run = (...args: string[]) =>
     spawnSync(bin, args, { input: fixture("daily.json"), cwd, env, encoding: "utf8" });
   const args = ["--stdin", "--year", "2024"];
-  expect(run("--help").stdout).toContain("ccusage-recap [--year YYYY]");
+  const help = run("--help");
+  expect(help.status).toBe(0);
+  expect(help.stdout).toContain("ccusage-recap [--year YYYY]");
   const result = run(...args, "--static");
   expect(result.status).toBe(0);
   expect(result.stdout).toBe(fixture("recap.txt"));
   const json = run(...args, "--json");
   expect(json.status).toBe(0);
   const actual: unknown = JSON.parse(json.stdout);
-  expect(actual).toMatchObject({ data: expect.any(Array) });
+  const expected: unknown = JSON.parse(fixture("recap.json"));
   if (!actual || typeof actual !== "object" || !("data" in actual) || !Array.isArray(actual.data))
     throw Error("Missing calendar");
-  expect(actual.data).toHaveLength(366);
-  expect({ ...actual, data: actual.data.filter((day: { tokens: number }) => day.tokens) }).toEqual(
-    JSON.parse(fixture("recap.json")),
-  );
+  const calendar: unknown[] = actual.data;
+  expect(calendar).toHaveLength(366);
+  const active = calendar.filter((day) => {
+    if (!day || typeof day !== "object" || !("tokens" in day) || typeof day.tokens !== "number")
+      throw Error("Invalid calendar day");
+    return day.tokens > 0;
+  });
+  expect({ ...actual, data: active }).toEqual(expected);
   expect(run("--year", "bad").status).toBe(1);
 });
 
@@ -116,3 +122,23 @@ test.skipIf(!["linux", "darwin"].includes(process.platform))(
   },
   45000,
 );
+
+test("a missing agent count does not discard the recorded agents", () => {
+  const result = spawnSync(bin, ["--stdin", "--year", "2024"], {
+    cwd,
+    env,
+    encoding: "utf8",
+    input: JSON.stringify({
+      daily: [
+        {
+          period: "2024-01-01",
+          totalTokens: 5,
+          agents: [{ agent: "codex", totalTokens: 5 }, { agent: "claude" }],
+        },
+      ],
+    }),
+  });
+  expect(result.status).toBe(0);
+  expect(result.stdout).toContain("codex on 1 of 1 active days");
+  expect(result.stdout).not.toContain("claude");
+});
