@@ -32,7 +32,20 @@ export function captions({ json, insights }: ActiveReport) {
     ["Multiple agents", multi + " days"],
   ];
 
-  return { facts, ratio, cache, leader };
+  const active = days + (days === 1 ? " active day" : " active days");
+  const evidence: Record<ActiveReport["json"]["title"], string> = {
+    "The Accelerator": ratio,
+    "The Unstoppable":
+      streak.days +
+      " consecutive active days   /   " +
+      label(streak.start) +
+      " — " +
+      label(streak.end),
+    "The Multitasker": "Multiple agents on " + multi + " of " + active,
+    "The Explorer": ranking.length + " distinct agents across " + active,
+    "Year in Code": active + "   /   " + fmt(total) + (total === 1 ? " token" : " tokens"),
+  };
+  return { facts, ratio, cache, leader, evidence: evidence[json.title] };
 }
 export function plain(report: ActiveReport) {
   const { year, title, end, ranking } = report.json;

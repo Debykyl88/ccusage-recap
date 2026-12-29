@@ -126,9 +126,8 @@ const companions: Draw = ({ put, bar, mid, type }, report, t) => {
   if (n === timeline.length) type(21, leader, 3.12, "mint");
 };
 const personality: Draw = ({ put, mid, type }, report, t) => {
-  const { title, streak } = report.json;
-  const { accelerator, unstoppable } = report.insights;
-  const { ratio, leader } = captions(report);
+  const { title } = report.json;
+  const { evidence } = captions(report);
   const rocket = [
     "       /\\       ",
     "      /  \\      ",
@@ -155,13 +154,7 @@ const personality: Draw = ({ put, mid, type }, report, t) => {
       );
   if (t > 0.75) {
     mid(16, title.toUpperCase().split("").join(" "), "orange");
-    type(18, accelerator ? ratio : leader, 1.05, "text");
-    type(
-      20,
-      (unstoppable ? "THE UNSTOPPABLE   /   " : "Longest streak   /   ") + streak.days + " days",
-      1.88,
-      "mint",
-    );
+    type(18, evidence, 1.05, "mint");
   }
 };
 const summary: Draw = ({ put, mid, type }, report, t) => {

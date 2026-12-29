@@ -14,6 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { test, expect, afterAll, beforeAll } from "vitest";
+import { titleCases } from "./title-cases.js";
 
 const cwd = mkdtempSync(join(tmpdir(), "recap-install-"));
 const bin = join(cwd, "node_modules/.bin/ccusage-recap");
@@ -42,6 +43,7 @@ beforeAll(() => {
 }, 60000);
 afterAll(() => rmSync(cwd, { recursive: true, force: true }));
 analyticsCases(bin, cwd, env.PATH);
+titleCases(bin, cwd, env);
 test("the installed command reproduces the 2024 prototype", () => {
   const run = (...args: string[]) =>
     spawnSync(bin, args, { input: fixture("daily.json"), cwd, env, encoding: "utf8" });
@@ -155,7 +157,13 @@ test.skipIf(!["linux", "darwin"].includes(process.platform))(
       expect(position, output.slice(-350)).toBeGreaterThan(previous);
       previous = position;
     }
+    const reveal = stripVTControlCharacters(
+      output.slice(output.indexOf("YOUR PERSONALITY"), output.indexOf("YEAR IN REVIEW")),
+    );
+    expect(reveal).toContain("Y E A R   I N   C O D E");
+    expect(reveal).toContain("1 active day   /   15 tokens");
     const card = stripVTControlCharacters(output.slice(output.lastIndexOf("YEAR IN REVIEW")));
+    expect(card).toMatch(/2024 +\/ +YEAR IN CODE/);
     expect(card).toMatch(/Tokens +15/);
     expect(card).toMatch(/Active days +1/);
     expect(card).toMatch(/Peak day +FEB 29 +\/ +15/);
