@@ -56,10 +56,10 @@ master, slave = pty.openpty()
 def resize(rows, cols):
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
 
-resize(25, 76)
+resize(int(sys.argv[1]), 76)
 before = termios.tcgetattr(slave)
 tty = dict(stdin=slave, stdout=slave, stderr=slave)
-with subprocess.Popen(sys.argv[1:], **tty) as child:
+with subprocess.Popen(sys.argv[2:], **tty) as child:
     while child.poll() is None:
         ready, _, _ = select.select([master, 0], [], [], 0.1)
         if master in ready:
@@ -88,12 +88,14 @@ export function interactive(
   env: NodeJS.ProcessEnv,
   bin: string,
   steps: [visible: string, input: string, delaySeconds?: number][],
+  rows = 25,
+  timeout = steps.length !== 1 ? 45000 : 6000,
 ) {
   return new Promise<string>((resolve, reject) => {
-    const child = spawn("python3", ["-c", bridge, bin, "--year", "2024"], {
+    const child = spawn("python3", ["-c", bridge, String(rows), bin, "--year", "2024"], {
       cwd,
       env,
-      timeout: steps.length !== 1 ? 45000 : 6000,
+      timeout,
     });
     let text = "",
       offset = 0;

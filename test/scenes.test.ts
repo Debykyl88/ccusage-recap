@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { parseDaily } from "../src/input.js";
 import { report } from "../src/report.js";
-import { scenes } from "../src/scenes.js";
+import { finalCard, scenes } from "../src/scenes.js";
 const raw = readFileSync(new URL("./fixtures/daily.json", import.meta.url), "utf8");
 const period = { year: 2024, end: "2024-12-31" };
 const stats = report(parseDaily(raw, period), period);
@@ -153,6 +153,66 @@ test.each([
     expect(frame[y]?.[x]).toEqual(["future", "·"]);
     expect(cells.filter((c) => c[1] === "◆")).toHaveLength(progress ? 1 : 0);
   }
+});
+
+const cardLines = (sample: ReturnType<typeof report>) => {
+  if (!sample.insights) throw Error("Expected activity");
+  return finalCard(sample).map((row) =>
+    row
+      .map((cell) => cell[1])
+      .join("")
+      .trimEnd(),
+  );
+};
+
+test("the final card gathers the figures and all three finished charts", () => {
+  expect(cardLines(stats).join("\n") + "\n").toBe(
+    readFileSync(new URL("./golden/card.txt", import.meta.url), "utf8"),
+  );
+});
+
+test("a partial year with five agents and three achievements fills a 52-row card", () => {
+  const cutoff = { year: 2024, end: "2024-12-03" };
+  const agents = ["codex", "claude", "amp", "gemini", "pi"].map((agent) => ({
+    agent,
+    totalTokens: 1,
+  }));
+  const daily = [
+    { period: "2024-01-01", totalTokens: 100_000_000, agents },
+    ...Array.from({ length: 64 }, (_, i) => ({
+      period: new Date(Date.UTC(2024, 9, 1 + i)).toISOString().slice(0, 10),
+      totalTokens: 1_100_000_000,
+      agents,
+    })),
+  ];
+  const sample = report(parseDaily(JSON.stringify({ daily }), cutoff), cutoff);
+  if (!sample.insights) throw Error("Expected activity");
+  const lines = cardLines(sample);
+  expect(lines).toHaveLength(52);
+  expect(sample.json.highlights).toHaveLength(3);
+  sample.json.highlights.forEach((name, i) => expect(lines[47 + i]).toContain(name));
+  expect(lines.slice(41, 45).map((line) => line.trim().split(" ")[0])).toEqual([
+    "codex",
+    "claude",
+    "amp",
+    "gemini",
+  ]);
+  expect(lines[24]).toMatch(/longest streak +· future$/);
+  const calendar = finalCard(sample).slice(17, 24).flat();
+  expect(calendar.filter(([color]) => color === "future")).toHaveLength(28);
+  expect(calendar.filter(([, glyph]) => glyph === "◆")).toHaveLength(64);
+  expect(lines[51]).toBe(" LOCAL LOGS THROUGH 2024-12-03");
+});
+
+test("the final card shows the command when there are no achievements", () => {
+  const daily = [
+    { period: "2024-02-29", totalTokens: 15, agents: [{ agent: "codex", totalTokens: 15 }] },
+  ];
+  const sample = report(parseDaily(JSON.stringify({ daily }), period), period);
+  expect(sample.json.highlights).toEqual([]);
+  const lines = cardLines(sample);
+  expect(lines).toHaveLength(46);
+  expect(lines[43]?.trim()).toBe("$ npx ccusage-recap --year 2024");
 });
 
 test("the last card fits three distinct achievements at 76 columns", () => {

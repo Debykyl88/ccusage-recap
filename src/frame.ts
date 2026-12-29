@@ -21,12 +21,15 @@ export type Color =
   | "gold";
 type Cell = readonly [color: Color, glyph: string];
 const blank: Cell = ["base", " "];
+export const clamp = (x: number) => Math.max(0, Math.min(1, x));
+export const ease = (x: number) => 1 - (1 - clamp(x)) ** 3;
 export function at<T>(items: readonly T[], index: number): T {
   const item = items[index];
   if (item === undefined) throw new RangeError("Missing display value at index " + index);
   return item;
 }
 
+export type Screen = ReturnType<typeof canvas>;
 export function canvas({ width, height }: Viewport, t: number) {
   const a = Array.from({ length: height }, () => Array<Cell>(width).fill(blank));
   function put(x: number, y: number, s: string, c: Color = "text") {

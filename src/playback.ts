@@ -1,10 +1,11 @@
-import { scenes } from "./scenes.js";
+import { finalCard, scenes } from "./scenes.js";
 import { at, type Frame, type Viewport } from "./frame.js";
 import type { ActiveReport } from "./report.js";
 
 export type Control = "pause" | "next" | "previous" | "quit";
 export interface Display {
   viewport: Viewport;
+  readonly rows: number;
   open(onControl: (control: Control) => void): () => void;
   draw(frame: Frame): void;
 }
@@ -61,6 +62,12 @@ export function playback(report: ActiveReport, viewport: Viewport) {
   };
 }
 
+function closing(report: ActiveReport, rows: number, compact: Frame): Frame {
+  const card = finalCard(report);
+  // Reserve one row for the trailing newline so the whole card stays visible.
+  return rows > card.length ? card : compact;
+}
+
 export function play(report: ActiveReport, display: Display) {
   const player = playback(report, display.viewport);
   let previous = performance.now();
@@ -79,7 +86,7 @@ export function play(report: ActiveReport, display: Display) {
     player.advance((now - previous) / 1000);
     previous = now;
     try {
-      display.draw(player.frame());
+      display.draw(player.done ? closing(report, display.rows, player.frame()) : player.frame());
     } catch (error) {
       stop();
       throw error;

@@ -1,6 +1,8 @@
 import type { ActiveReport } from "./report.js";
-import { at, canvas, type Frame, type Viewport } from "./frame.js";
-import { dayCount, captions, months, fmt, short, pct, label } from "./format.js";
+import { at, canvas, clamp, ease, viewport } from "./frame.js";
+import type { Frame, Screen, Viewport } from "./frame.js";
+import { agentsChart, calendarChart, calendarCutoff, monthsChart } from "./charts.js";
+import { dayCount, captions, months, fmt, pct, label } from "./format.js";
 const digits = [
   "75557",
   "13117",
@@ -13,10 +15,8 @@ const digits = [
   "75757",
   "75717",
 ];
-const clamp = (x: number) => Math.max(0, Math.min(1, x)),
-  ease = (x: number) => 1 - (1 - clamp(x)) ** 3;
 
-type Draw = (screen: ReturnType<typeof canvas>, report: ActiveReport, t: number) => void;
+type Draw = (screen: Screen, report: ActiveReport, t: number) => void;
 interface Scene {
   readonly id: string;
   readonly duration: number;
@@ -45,36 +45,13 @@ const intro: Draw = ({ put, mid, type }, report, t) => {
   mid(17, dayCount(Math.round(days * p), true), "mint");
   type(20, cache, 1.85, "muted");
 };
-const volumeColors = ["volumeLow", "volumeMid", "volumeHigh", "volumePeak"] as const;
-const rhythm: Draw = ({ put, mid, type }, report, t) => {
-  const { data, streak } = report.json;
-  const { timeline, calendar } = report.insights;
-  mid(4, "DAYS WITH RECORDED ACTIVITY", "text");
-  const cutoff = Math.floor(data.length * clamp(t / 2.1));
-  for (let r = 0; r < 7; r++)
-    put(7, 8 + r, at("Mon Tue Wed Thu Fri Sat Sun".split(" "), r), "muted");
-  calendar.forEach(({ week, weekday, monthStart, future, intensity, highlight }, i) => {
-    const x = 13 + week,
-      y = 8 + weekday;
-    if (monthStart !== null) put(x, 6, at(months, monthStart), "muted");
-    if (future) put(x, y, "·", "future");
-    else if (i >= cutoff || intensity === null) put(x, y, "·", i >= cutoff ? "track" : "dim");
-    else if (highlight && t > 2.12) put(x, y, "◆", "orange");
-    else put(x, y, "▪", at(volumeColors, intensity));
-  });
-  const partial = calendar.length > data.length;
-  const left = partial ? 5 : 11;
-  put(left, 16, "·", "dim");
-  put(left + 2, 16, "no record", "muted");
-  volumeColors.forEach((color, i) => put(left + 16 + i, 16, "▪", color));
-  put(left + 21, 16, "token volume", "muted");
-  put(left + 38, 16, "◆", "orange");
-  put(left + 40, 16, "longest streak", "muted");
-  if (partial) {
-    put(left + 59, 16, "·", "future");
-    put(left + 61, 16, "future", "muted");
-  }
-  if (t < 2.12) mid(18, dayCount(timeline[cutoff - 1]?.active ?? 0, true), "mint");
+const rhythm: Draw = (screen, report, t) => {
+  const { mid, type } = screen;
+  const { streak } = report.json;
+  const { timeline } = report.insights;
+  calendarChart(screen, report, t, { y: 4, gap: 1 });
+  if (t < 2.12)
+    mid(18, dayCount(timeline[calendarCutoff(report, t) - 1]?.active ?? 0, true), "mint");
   else {
     mid(
       18,
@@ -84,22 +61,11 @@ const rhythm: Draw = ({ put, mid, type }, report, t) => {
     type(20, label(streak.start) + " — " + label(streak.end), 2.38, "text");
   }
 };
-const evolution: Draw = ({ put, bar, type }, report, t) => {
-  const { sums } = report.json;
-  const { max, top, recent } = report.insights;
+const evolution: Draw = (screen, report, t) => {
+  const { type } = screen;
+  const { recent } = report.insights;
   const { ratio } = captions(report);
-  put(7, 4, "TOKENS BY MONTH", "text");
-  put(56, 4, "incl. cache", "muted");
-  sums.forEach((v, i) => {
-    const p = ease((t - i * 0.13) / 0.86),
-      y = 6 + i;
-    put(7, y, at(months, i), p ? "text" : "dim");
-    put(13, y, "·".repeat(43), "track");
-    if (p && v) {
-      bar(13, y, Math.max(0.13, (43 * p * v) / max), i === top ? "orange" : "mint");
-      put(58, y, short(v * p).padStart(8), i === top ? "orange" : "text");
-    }
-  });
+  monthsChart(screen, report, t, { y: 4, gap: 1 });
   type(19, ratio, 2.1, "orange");
 
   if (recent)
@@ -115,24 +81,14 @@ const evolution: Draw = ({ put, bar, type }, report, t) => {
       "text",
     );
 };
-const companions: Draw = ({ put, bar, mid, type }, report, t) => {
-  const { ranking } = report.json;
+const companions: Draw = (screen, report, t) => {
+  const { mid, type } = screen;
   const { timeline } = report.insights;
   const { leader } = captions(report);
   const n = Math.min(timeline.length, Math.floor(timeline.length * clamp(t / 3.12)) + 1);
   const current = at(timeline, n - 1);
   mid(4, "ACTIVE DAYS BY AGENT    /    THROUGH " + label(current.date), "text");
-  current.leaders.forEach(([name, num], r) => {
-    const y = 7 + 3 * r,
-      c = at(
-        ["mint", "orange", "violet", "gold"] as const,
-        ranking.findIndex((x) => x[0] === name) % 4,
-      );
-    put(4, y, name.slice(0, 15), c);
-    put(20, y, "·".repeat(44), "track");
-    bar(20, y, Math.max(0.15, (44 * num) / at(ranking, 0)[1]), c);
-    put(66, y, String(num).padStart(3), "text");
-  });
+  agentsChart(screen, report, current.leaders, { y: 7, gap: 2 });
   mid(19, dayCount(current.multi) + " with more than one agent", "text");
   if (n === timeline.length) type(21, leader, 3.12, "mint");
 };
@@ -168,41 +124,78 @@ const personality: Draw = ({ put, mid, type }, report, t) => {
     type(20, personality.tagline, 2.35, "text");
   }
 };
-const summary: Draw = ({ put, mid, type }, report, t) => {
-  const { year, title } = report.json;
-  const { weeks } = report.insights;
-  const { facts } = captions(report);
-  mid(5, year + "    /    " + title.toUpperCase(), "orange");
-  facts.forEach(([key, v], i) => {
+const nameplate = ({ json: { year, title } }: ActiveReport) =>
+  year + "    /    " + title.toUpperCase();
+const command = ({ json }: ActiveReport) => "$ npx ccusage-recap --year " + json.year;
+
+function factRows({ put }: Screen, report: ActiveReport, t: number, y: number) {
+  captions(report).facts.forEach(([key, v], i) => {
     if (t > 0.1 * i) {
-      put(5, 8 + i, key, "muted");
-      put(71 - v.slice(0, 49).length, 8 + i, v.slice(0, 49), i === 3 ? "orange" : "text");
+      put(5, y + i, key, "muted");
+      put(71 - v.slice(0, 49).length, y + i, v.slice(0, 49), i === 3 ? "orange" : "text");
     }
   });
-  if (t > 0.78) {
-    mid(16, "WEEKLY TOKENS", "muted");
-    weeks.forEach((s, i) => {
-      if (s)
-        put(
-          11 + i,
-          17,
-          "▁▂▃▄▅▆▇█".charAt(Math.min(7, Math.floor(Math.sqrt(s / Math.max(...weeks)) * 7))),
-          s === Math.max(...weeks) ? "orange" : "mint",
-        );
-    });
-  }
-  const { highlights, achievements } = report.json;
-  if (!highlights.length) type(20, "$ npx ccusage-recap --year " + year, 1.1, "text");
-  else if (t > 1) {
-    mid(19, "ACHIEVEMENTS UNLOCKED", "muted");
-    highlights.forEach((name, i) => {
-      const award = achievements.find((a) => a.name === name);
-      if (!award || t < 1.15 + i * 0.3) return;
-      put(3, 20 + i, name, "mint");
-      put(73 - award.evidence.length, 20 + i, award.evidence, "text");
-    });
-  }
+}
+
+function weeklyTokens({ put, mid }: Screen, { insights }: ActiveReport, y: number) {
+  const max = Math.max(...insights.weeks);
+  mid(y, "WEEKLY TOKENS", "muted");
+  insights.weeks.forEach((s, i) => {
+    if (s)
+      put(
+        11 + i,
+        y + 1,
+        "▁▂▃▄▅▆▇█".charAt(Math.min(7, Math.floor(Math.sqrt(s / max) * 7))),
+        s === max ? "orange" : "mint",
+      );
+  });
+}
+
+function achievementRows({ put, mid }: Screen, { json }: ActiveReport, t: number, y: number) {
+  mid(y, "ACHIEVEMENTS UNLOCKED", "muted");
+  json.highlights.forEach((name, i) => {
+    const award = json.achievements.find((a) => a.name === name);
+    if (!award || t < 1.15 + i * 0.3) return;
+    put(3, y + 1 + i, name, "mint");
+    put(73 - award.evidence.length, y + 1 + i, award.evidence, "text");
+  });
+}
+
+const summary: Draw = (screen, report, t) => {
+  screen.mid(5, nameplate(report), "orange");
+  factRows(screen, report, t, 8);
+  if (t > 0.78) weeklyTokens(screen, report, 16);
+  if (!report.json.highlights.length) screen.type(20, command(report), 1.1, "text");
+  else if (t > 1) achievementRows(screen, report, t, 19);
 };
+
+// Printed once after playback when the terminal is tall enough for the whole card.
+export function finalCard(report: ActiveReport): Frame {
+  const { year, end, ranking, highlights } = report.json;
+  const { width } = viewport;
+  const leaders = ranking.slice(0, 4);
+  const closing = 42 + leaders.length;
+  const rule = closing + 1 + highlights.length;
+  const settled = Infinity;
+  const screen = canvas({ width, height: rule + 2 }, settled);
+  const { put, mid } = screen;
+  const title = "YEAR IN REVIEW";
+  put(1, 0, ">_", "orange");
+  put(4, 0, "ccusage-recap " + year, "text");
+  put(width - 1 - title.length, 0, title, "mint");
+  mid(2, nameplate(report), "orange");
+  factRows(screen, report, settled, 4);
+  weeklyTokens(screen, report, 12);
+  calendarChart(screen, report, settled, { y: 15, gap: 0 });
+  monthsChart(screen, report, settled, { y: 26, gap: 0 });
+  mid(40, "ACTIVE DAYS BY AGENT", "text");
+  agentsChart(screen, report, leaders, { y: 41, gap: 0 });
+  if (highlights.length) achievementRows(screen, report, settled, closing);
+  else mid(closing, command(report), "text");
+  put(1, rule, "─".repeat(width - 2), "track");
+  put(1, rule + 1, "LOCAL LOGS THROUGH " + end, "dim");
+  return screen.frame;
+}
 
 const definitions: readonly { id: string; heading: string; duration: number; draw: Draw }[] = [
   { id: "intro", heading: "YOUR YEAR IN AI", duration: 3.4, draw: intro },

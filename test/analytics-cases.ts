@@ -212,10 +212,16 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
       expect(JSON.parse(run("--json")).title).toBe(title);
       expect(run("--static")).toContain(title);
       const output = stripVTControlCharacters(
-        await interactive(cwd, home, bin, [
-          ["YOUR YEAR IN AI", "\x1b[C".repeat(4)],
-          ["YEAR IN REVIEW", "q"],
-        ]),
+        await interactive(
+          cwd,
+          home,
+          bin,
+          [
+            ["YOUR YEAR IN AI", "\x1b[C".repeat(4)],
+            ["YEAR IN REVIEW", "q"],
+          ],
+          60,
+        ),
       );
       const personality = output.slice(
         output.indexOf("YOUR PERSONALITY"),
@@ -223,9 +229,101 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
       );
       expect(personality).toContain(title.toUpperCase().split("").join(" "));
       expect(personality).toContain(evidence);
-      expect(output.slice(output.indexOf("YEAR IN REVIEW"))).toContain(title.toUpperCase());
+      const ending = output.slice(output.indexOf("YEAR IN REVIEW"));
+      expect(ending).toContain(title.toUpperCase());
+      expect(ending).not.toContain("TOKENS BY MONTH"); // Quitting early skips the full card.
     },
     15000,
+  );
+  terminalTest(
+    "a 52-row final card replaces the compact summary only when it fits",
+    async () => {
+      const home = syntheticEnv(join(cwd, "tall-card"), path);
+      const timestamp = "2024-12-02T12:00:00Z";
+      const model = "gpt-5";
+      write(
+        join(home.CLAUDE_CONFIG_DIR, "projects/-test/log.jsonl"),
+        claude("2024-01-01T12:00:00Z", 100_000_000),
+        ...Array.from({ length: 64 }, (_, i) =>
+          claude(new Date(Date.UTC(2024, 9, 1 + i, 12)).toISOString(), 1_100_000_000),
+        ),
+      );
+      write(
+        join(home.CODEX_HOME, "sessions/2024/12/02/rollout-2024-12-02-test.jsonl"),
+        { type: "session_meta", timestamp, payload: { id: "codex" } },
+        { type: "turn_context", timestamp, payload: { model } },
+        {
+          type: "event_msg",
+          timestamp,
+          payload: {
+            type: "token_count",
+            info: {
+              last_token_usage: {
+                input_tokens: 10,
+                cached_input_tokens: 0,
+                output_tokens: 0,
+                total_tokens: 10,
+              },
+            },
+          },
+        },
+      );
+      write(
+        join(home.GEMINI_DATA_DIR, "tmp/project/chats/session-2024-12-02T12-00-aaaa1111.json"),
+        {
+          sessionId: "session",
+          messages: [
+            {
+              id: "1",
+              type: "gemini",
+              model: "gemini-2.5-pro",
+              timestamp,
+              tokens: { input: 10, output: 0, total: 10 },
+            },
+          ],
+        },
+      );
+      writeAmp(home.AMP_DATA_DIR, timestamp);
+      const json: { ranking: [string, number][]; highlights: string[] } = JSON.parse(
+        execFileSync(bin, [...year, "--json"], { cwd, env: home, encoding: "utf8" }),
+      );
+      expect(json.ranking).toHaveLength(4);
+      expect(json.highlights).toHaveLength(3);
+      const [compact, expanded] = await Promise.all(
+        [52, 53].map(async (rows) => {
+          const stdout = await interactive(
+            cwd,
+            home,
+            bin,
+            [["YOUR YEAR IN AI", "\x1b[C".repeat(5)]],
+            rows,
+            20000,
+          );
+          const [playback] = stdout.split("shell-ok");
+          if (!playback) throw Error("Missing playback");
+          return (await replayScreens(playback, rows)).card;
+        }),
+      );
+      for (const card of [compact, expanded]) {
+        expect(card).toContain("YEAR IN REVIEW");
+        expect(card).toMatch(/2024 +\/ +THE TOKENMAXXER/);
+        expect(card).toMatch(/Longest streak +64 days/);
+        expect(card).toContain("LOCAL LOGS THROUGH 2024-12-31");
+        expect(card).not.toContain("SPACE pause");
+      }
+      expect(compact).toContain("06/06");
+      expect(compact).not.toContain("TOKENS BY MONTH");
+      const lines = expanded?.split("\n").map((line) => line.trimEnd()) ?? [];
+      expect(lines[0]).toMatch(/ccusage-recap 2024 +YEAR IN REVIEW$/);
+      expect(lines[51]).toBe(" LOCAL LOGS THROUGH 2024-12-31");
+      expect(expanded).toMatch(/DAYS WITH RECORDED ACTIVITY.*Mon +▪/s);
+      expect(expanded).toMatch(/TOKENS BY MONTH.*JAN +.*DEC +/s);
+      expect(expanded).toMatch(/ACTIVE DAYS BY AGENT\s+claude +█+ +65/);
+      for (const [name] of json.ranking)
+        expect(expanded).toMatch(new RegExp("\\n +" + name + " +[█▏▎▍▌▋▊▉]"));
+      for (const name of json.highlights) expect(expanded).toContain(name);
+    },
+    30000,
   );
   terminalTest(
     "five local sources give the same calendar, charts and ranking across all outputs",

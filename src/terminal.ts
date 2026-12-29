@@ -50,10 +50,14 @@ function draw(frame: Frame) {
       })
       .join(""),
   );
-  out.write("\x1b[" + (frame.length - 1) + "A\r" + lines.join("\r\n"));
+  // The final card is taller than a scene. Start at the scene's top so it replaces the last one.
+  out.write("\x1b[" + (viewport.height - 1) + "A\r" + lines.join("\r\n"));
 }
 export const terminal: Display = {
   viewport,
+  get rows() {
+    return out.rows;
+  },
   draw,
   open(control) {
     const quit = () => control("quit");

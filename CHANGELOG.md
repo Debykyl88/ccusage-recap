@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Finish the recap with an expanded card that adds the activity calendar, monthly tokens and active days by agent when the window is tall enough. Shorter windows keep the compact summary. Animation still needs 76×25.
+
 ## 0.2.0
 
 - Add 31 new personality titles and 3 achievement-only badges. The original five titles remain available. The same history may now earn a different title.

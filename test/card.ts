@@ -2,8 +2,8 @@ import { expect } from "vitest";
 import { Terminal } from "@xterm/headless";
 
 // Replay the PTY through a terminal so wrapped and scrolled-off rows cannot pass.
-export async function replayScreens(output: string) {
-  const term = new Terminal({ cols: 76, rows: 25, scrollback: 0, allowProposedApi: true });
+export async function replayScreens(output: string, rows = 25) {
+  const term = new Terminal({ cols: 76, rows, scrollback: 0, allowProposedApi: true });
   try {
     const frames: string[] = [];
     const buffer = term.buffer.active;
@@ -43,4 +43,5 @@ export function expectFinalCard(card: string, plain: string) {
     );
   }
   expect(card).toMatch(/WEEKLY TOKENS *\n {11}▃ {7}▄▇ {38}█ *$/m);
+  expect(card).not.toContain("TOKENS BY MONTH");
 }
