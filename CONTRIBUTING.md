@@ -76,7 +76,7 @@ The test packs and installs the CLI in a temporary directory. It sets up an isol
 
 Expect about 26 seconds of playback, plus setup time. Your Year in AI counts up to 195 tokens. Your Rhythm highlights March 3–5. Your Evolution shows March and December tied at 90 tokens each. Your Companions ends with Claude in front. Your Personality explains The Agent Whisperer with five distinct agents across six days.
 
-After the last scene, the full Year in Review card replaces it. The card has up to 52 rows and repeats the calendar, monthly tokens and top four agents from the earlier scenes. The test replays the output at 60 rows to check the whole card and at 25 rows to check that it scrolls without duplicates. It should show the following figures.
+After exit, the compact Year in Review should still fit on the 76×25 screen with the following figures.
 
 | 2024 · The Agent Whisperer | Expected result                                                      |
 | -------------------------- | -------------------------------------------------------------------- |
@@ -88,7 +88,9 @@ After the last scene, the full Year in Review card replaces it. The card has up 
 | Multiple agents            | 1 day                                                                |
 | Weekly tokens              | Weeks 1, 9, 10 and 49 show ▃, ▄, ▇ and █. All other weeks are blank. |
 
-The test checks for synthetic prompts, paths, project names and costs in the animation, text and JSON. JSON contains personal daily activity and agent names. Review the file before sharing it.
+A separate test, `52-row final card`, checks that the expanded card with the calendar, monthly tokens and top four agents appears only when the window has one row more than the card. At 52 rows the compact summary remains, and at 53 rows the expanded card is fully visible.
+
+The five-source test checks for synthetic prompts, paths, project names and costs in the animation, text and JSON. JSON contains personal daily activity and agent names. Review the file before sharing it.
 
 </details>
 

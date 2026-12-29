@@ -169,7 +169,7 @@ const summary: Draw = (screen, report, t) => {
   else if (t > 1) achievementRows(screen, report, t, 19);
 };
 
-// Printed once after playback, so it may be taller than the animated scenes.
+// Printed once after playback when the terminal is tall enough for the whole card.
 export function finalCard(report: ActiveReport): Frame {
   const { year, end, ranking, highlights } = report.json;
   const { width } = viewport;

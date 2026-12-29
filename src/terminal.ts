@@ -55,6 +55,9 @@ function draw(frame: Frame) {
 }
 export const terminal: Display = {
   viewport,
+  get rows() {
+    return out.rows;
+  },
   draw,
   open(control) {
     const quit = () => control("quit");
