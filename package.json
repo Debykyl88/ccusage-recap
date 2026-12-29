@@ -2,6 +2,25 @@
   "name": "ccusage-recap",
   "version": "0.1.0",
   "description": "An unofficial animated terminal year in review powered by ccusage",
+  "keywords": [
+    "ccusage",
+    "claude-code",
+    "cli",
+    "codex",
+    "terminal",
+    "token-usage",
+    "year-in-review"
+  ],
+  "homepage": "https://github.com/drugoi/ccusage-recap#readme",
+  "bugs": {
+    "url": "https://github.com/drugoi/ccusage-recap/issues"
+  },
+  "license": "MIT",
+  "author": "Nikita Bayev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/drugoi/ccusage-recap.git"
+  },
   "bin": {
     "ccusage-recap": "dist/cli.js"
   },

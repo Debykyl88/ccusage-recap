@@ -1,18 +1,56 @@
 # ccusage-recap
 
-Unofficial animated year in review for [ccusage](https://github.com/ccusage/ccusage). Requires Node 20+ and a platform supported by ccusage 20.1.6. Install the local tarball with npm, then run the installed command.
+Watch your year with AI coding agents in six terminal scenes. See when you were most active, which agents you used together and how your token usage changed. The final card stays on screen for a screenshot.
+
+An independent, unofficial CLI powered by [ccusage](https://github.com/ccusage/ccusage). Requires Node.js 20+ and a platform supported by ccusage 20.1.6. Keep npm optional dependencies enabled for the native ccusage executable.
+
+## Quick start
+
+Run the current year through today with local logs. The first run may download the package and its dependencies from npm.
 
 ```sh
-ccusage-recap
-ccusage-recap --year 2025
-ccusage-recap --static
-ccusage-recap --json
+npx ccusage-recap
+```
+
+Choose a year, get plain text or export JSON.
+
+```sh
+npx ccusage-recap --year 2025
+npx ccusage-recap --static
+npx ccusage-recap --json
+```
+
+For a persistent installation, run `npm install --global ccusage-recap` and use `ccusage-recap` directly. A separate ccusage installation is only needed if you want to generate your own export with the upstream CLI.
+
+```sh
 ccusage daily --offline --by-agent --json --no-cost | ccusage-recap --stdin
 ```
 
+### Sample text report
+
+This example uses synthetic data for two days.
+
+```text
+2024 / The Accelerator / through 2024-12-31
+Tokens  105
+Cache reads  20.0%
+Active days  2
+Longest streak  2 days   /   FEB 29 — MAR 01
+Peak day  MAR 01   /   100
+Top agent  codex on 2 of 2 active days
+Multiple agents  1 day
+MAR reached 20.0× the volume of FEB
+codex  2 days
+claude  1 day
+```
+
+## Playback and privacy
+
 Use a true-color terminal at least 76 columns by 25 rows. Space pauses, arrows navigate, Q quits. Redirected output, small terminals, NO_COLOR and NO_MOTION use text. The animation runs for 26 seconds.
 
-The bundled dependency runs with --offline and --no-cost. Installation may access npm. No upload, log storage or telemetry by this wrapper. JSON includes daily totals and agent names. Treat exported data as personal. Missing logs may shorten streaks. Day boundaries use your system timezone. With --stdin, supply combined daily rows grouped in that timezone.
+The installed CLI runs ccusage with `--offline` and `--no-cost`. Installation may access npm. No upload, log storage or telemetry by this wrapper. JSON includes daily totals and agent names. Treat exported data as personal. Missing logs may shorten streaks. Day boundaries use your system timezone. With --stdin, supply combined daily rows grouped in that timezone.
+
+## Input and metrics
 
 Choose a four-digit year from 1000 to 9999. The current year ends today and other years end on December 31. For `--stdin`, send one JSON document with a `daily` array. Each row needs a calendar date (`period` or `date`, YYYY-MM-DD) and a nonnegative integer `totalTokens`. Include an `agents` breakdown for active dates. Missing cache counts make the cache share unavailable. Empty history succeeds. Invalid input and local scan failures leave stdout empty and return a nonzero status. Use `--json` for machine-readable output even when `--static` is set.
 
@@ -67,3 +105,7 @@ After exit, Year in Review should still fit on screen with the following figures
 | Weekly tokens          | Weeks 1, 9, 10 and 49 show ▃, ▄, ▇ and █. All other weeks are blank. |
 
 The test checks for synthetic prompts, paths, project names and costs in the animation, text and JSON. JSON contains personal daily activity and agent names. Review the file before sharing it.
+
+## License
+
+[MIT](https://github.com/drugoi/ccusage-recap/blob/main/LICENSE)
