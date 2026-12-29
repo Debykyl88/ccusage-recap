@@ -11,8 +11,13 @@ export type Color =
   | "mint"
   | "muted"
   | "dim"
+  | "future"
   | "violet"
   | "track"
+  | "volumeLow"
+  | "volumeMid"
+  | "volumeHigh"
+  | "volumePeak"
   | "gold";
 type Cell = readonly [color: Color, glyph: string];
 const blank: Cell = ["base", " "];

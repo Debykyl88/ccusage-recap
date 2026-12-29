@@ -25,13 +25,19 @@ type TimelineDay = Readonly<{
   active: number;
   multi: number;
   leaders: readonly Rank[];
-  intensity: number;
+}>;
+type CalendarCell = Readonly<{
+  week: number;
+  weekday: number;
+  monthStart: number | null;
+  future: boolean;
+  intensity: number | null;
   highlight: boolean;
 }>;
 type Insights = Readonly<{
   timeline: readonly TimelineDay[];
   weeks: readonly number[];
-  offset: number;
+  calendar: readonly CalendarCell[];
   peakTokens: number;
   top: number;
   max: number;
@@ -72,7 +78,7 @@ export function report(rows: readonly DailyRecord[], { year, end }: Period): Rep
   const offset = (new Date(start).getUTCDay() + 6) % 7;
   const weeks = Array<number>(54).fill(0);
   const counts = new Map<string, number>();
-  const history: Pick<TimelineDay, "active" | "multi" | "leaders">[] = [];
+  const timeline: TimelineDay[] = [];
   let ranking: Rank[] = [];
   const sums = Array<number>(12).fill(0);
   let total = 0,
@@ -98,7 +104,7 @@ export function report(rows: readonly DailyRecord[], { year, end }: Period): Rep
       if (++run > (streak?.days ?? 0)) streak = { days: run, start: runStart, end: date };
       if (agents.length > 1) multi++;
     }
-    history.push({ active: days, multi, leaders: ranking.slice(0, 4) });
+    timeline.push({ date, active: days, multi, leaders: ranking.slice(0, 4) });
   }
 
   const max = Math.max(...sums),
@@ -141,15 +147,18 @@ export function report(rows: readonly DailyRecord[], { year, end }: Period): Rep
     .sort((a, b) => a - b);
   // Nearest-rank quartiles use one-based ranks. Ties keep the same shade.
   const thresholds = [0.25, 0.5, 0.75].map((q) => levels[Math.ceil(q * levels.length) - 1] ?? 0);
-  const timeline = history.map((entry, i) => {
+  // Only the calendar extends beyond the reporting cutoff.
+  const yearDays = 1 + (Date.parse(year + "-12-31") - start) / day;
+  const calendar = Array.from({ length: yearDays }, (_, i): CalendarCell => {
+    const date = new Date(start + i * day);
     const d = data[i];
-    if (!d) throw Error("Missing calendar day");
-    const intensity = thresholds.filter((threshold) => d.tokens > threshold).length;
     return {
-      ...entry,
-      date: d.date,
-      intensity,
-      highlight: d.date >= best.start && d.date <= best.end,
+      week: Math.floor((i + offset) / 7),
+      weekday: (i + offset) % 7,
+      monthStart: date.getUTCDate() === 1 ? date.getUTCMonth() : null,
+      future: !d,
+      intensity: d?.tokens ? thresholds.filter((threshold) => d.tokens > threshold).length : null,
+      highlight: !!d && d.date >= best.start && d.date <= best.end,
     };
   });
   const last = Number(end.slice(5, 7));
@@ -158,7 +167,7 @@ export function report(rows: readonly DailyRecord[], { year, end }: Period): Rep
     insights: {
       timeline,
       weeks,
-      offset,
+      calendar,
       peakTokens: peak.tokens,
       top,
       max,

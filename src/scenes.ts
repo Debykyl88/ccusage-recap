@@ -45,28 +45,35 @@ const intro: Draw = ({ put, mid, type }, report, t) => {
   mid(17, dayCount(Math.round(days * p), true), "mint");
   type(20, cache, 1.85, "muted");
 };
+const volumeColors = ["volumeLow", "volumeMid", "volumeHigh", "volumePeak"] as const;
 const rhythm: Draw = ({ put, mid, type }, report, t) => {
   const { data, streak } = report.json;
-  const { timeline, offset } = report.insights;
+  const { timeline, calendar } = report.insights;
   mid(4, "DAYS WITH RECORDED ACTIVITY", "text");
   const cutoff = Math.floor(data.length * clamp(t / 2.1));
   for (let r = 0; r < 7; r++)
-    put(7, 7 + r, at("Mon Tue Wed Thu Fri Sat Sun".split(" "), r), "muted");
-  timeline.forEach(({ intensity: q, highlight: inStreak, date }, i) => {
-    const x = 13 + Math.floor((i + offset) / 7),
-      y = 7 + ((i + offset) % 7);
-    const v = at(data, i).tokens;
-    if (date.endsWith("-01")) put(x, 6, label(date).slice(0, 3), "muted");
-    const highlight = inStreak && t > 2.12;
-    put(
-      x,
-      y,
-      i >= cutoff || !v ? "·" : highlight ? "█" : "░▒▓█".charAt(q),
-      i >= cutoff ? "track" : !v ? "dim" : highlight ? "orange" : i > cutoff - 8 ? "text" : "mint",
-    );
+    put(7, 8 + r, at("Mon Tue Wed Thu Fri Sat Sun".split(" "), r), "muted");
+  calendar.forEach(({ week, weekday, monthStart, future, intensity, highlight }, i) => {
+    const x = 13 + week,
+      y = 8 + weekday;
+    if (monthStart !== null) put(x, 6, at(months, monthStart), "muted");
+    if (future) put(x, y, "·", "future");
+    else if (i >= cutoff || intensity === null) put(x, y, "·", i >= cutoff ? "track" : "dim");
+    else if (highlight && t > 2.12) put(x, y, "◆", "orange");
+    else put(x, y, "▪", at(volumeColors, intensity));
   });
-  mid(15, "· no record     ░▒▓█ token volume     █ longest streak", "muted");
-  put(49, 15, "█", "orange");
+  const partial = calendar.length > data.length;
+  const left = partial ? 5 : 11;
+  put(left, 16, "·", "dim");
+  put(left + 2, 16, "no record", "muted");
+  volumeColors.forEach((color, i) => put(left + 16 + i, 16, "▪", color));
+  put(left + 21, 16, "token volume", "muted");
+  put(left + 38, 16, "◆", "orange");
+  put(left + 40, 16, "longest streak", "muted");
+  if (partial) {
+    put(left + 59, 16, "·", "future");
+    put(left + 61, 16, "future", "muted");
+  }
   if (t < 2.12) mid(18, dayCount(timeline[cutoff - 1]?.active ?? 0, true), "mint");
   else {
     mid(

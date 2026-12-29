@@ -369,10 +369,10 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
           String(re),
         ).toBe(true);
       has("YOUR YEAR IN AI", /195 tokens.*6 active days.*20\.0% of tokens were cache reads/s);
-      has("YOUR RHYTHM", /Mon +░·+\s+Tue +░·+.*2 active days/s);
+      has("YOUR RHYTHM", /Mon +▪·+\s+Tue +▪·+.*2 active days/s);
       has(
         "YOUR RHYTHM",
-        /Mon +░·{8}█·+█·+\s+Tue +░·{8}█·+.*Sun +·{8}█.*3 DAYS IN A ROW.*MAR 03 — MAR 05/s,
+        /Mon +▪·{8}◆·+▪·+\s+Tue +▪·{8}◆·+.*Sun +·{8}◆.*3 DAYS IN A ROW.*MAR 03 — MAR 05/s,
       );
       has(
         "YOUR EVOLUTION",

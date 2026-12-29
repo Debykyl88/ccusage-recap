@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Show January through December from the first frame of the activity calendar. Future dates appear as faint dots and stay out of statistics and JSON.
+- Separate neighboring days with small squares, match the four token volume colors to the legend and mark the longest streak with orange diamonds.
+- Use the terminal's foreground color for primary text so headings and dates stay readable on light and dark backgrounds.
+
 ## 0.1.0
 
 Initial release of the standalone ccusage-recap CLI.

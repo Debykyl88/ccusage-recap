@@ -24,13 +24,18 @@ function foreground(hex: string) {
 }
 const colors: Record<Color, string> = {
   base: foreground("afbcd1"),
-  text: foreground("f2f6ff"),
+  text: "\x1b[39m", // Use the terminal’s foreground on both light and dark themes.
   orange: foreground("ff995f"),
   mint: foreground("6ce8c0"),
   muted: foreground("889abb"),
+  future: "\x1b[2m" + foreground("637491"),
   dim: foreground("637491"),
   violet: foreground("b39aff"),
   track: foreground("35435b"),
+  volumeLow: foreground("829da6"),
+  volumeMid: foreground("4598bd"),
+  volumeHigh: foreground("10afa1"),
+  volumePeak: foreground("28d482"),
   gold: foreground("ffce81"),
 };
 function draw(frame: Frame) {
@@ -39,8 +44,9 @@ function draw(frame: Frame) {
     row
       .map(([c, glyph]) => {
         if (color === c) return glyph;
+        const reset = color === "future" ? "\x1b[22m" : "";
         color = c;
-        return colors[c] + glyph;
+        return reset + colors[c] + glyph;
       })
       .join(""),
   );
