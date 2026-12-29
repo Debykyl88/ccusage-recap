@@ -223,7 +223,9 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
       );
       expect(personality).toContain(title.toUpperCase().split("").join(" "));
       expect(personality).toContain(evidence);
-      expect(output.slice(output.indexOf("YEAR IN REVIEW"))).toContain(title.toUpperCase());
+      const ending = output.slice(output.indexOf("YEAR IN REVIEW"));
+      expect(ending).toContain(title.toUpperCase());
+      expect(ending).not.toContain("TOKENS BY MONTH"); // Quitting early skips the full card.
     },
     15000,
   );
@@ -335,7 +337,8 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
         expect(output).not.toMatch(/PRIVATE-|8743|cost|\$\d|\bUSD\b/i);
         expect(output).not.toContain(cwd);
       }
-      const { frames, card } = await replayScreens(playback);
+      const { frames, history } = await replayScreens(playback);
+      const { card } = await replayScreens(playback, 60);
       const expectedHeadings = [
         "YOUR YEAR IN AI",
         "YOUR RHYTHM",
@@ -362,6 +365,9 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
         ["2024-12-02", 90],
       ]);
       expectFinalCard(card, plain);
+      // A short window scrolls the card without cutting it or leaving a copy of the last scene.
+      expect(history.trim()).toBe(card.trim());
+      expect(history.match(/YEAR IN REVIEW/g)).toHaveLength(1);
       const scene = (title: string) => frames.filter((f) => f.includes(title));
       const has = (title: string, re: RegExp) =>
         expect(

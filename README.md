@@ -24,7 +24,7 @@ npx ccusage-recap
 npx ccusage-recap --year 2025
 ```
 
-For animation, open a true-color terminal at least **76 columns × 25 rows**. Press **Space** to pause or resume, **← / →** to change scenes, or **Q** to quit. Let the recap finish to leave the final card on screen.
+For animation, open a true-color terminal at least **76 columns × 25 rows**. Press **Space** to pause or resume, **← / →** to change scenes, or **Q** to quit. Let the recap finish to print the full final card with the calendar, monthly tokens and agents. Use a window at least **53 rows** tall to capture it in one screenshot. In a shorter window, scroll up to see the top.
 
 Prefer a global install? Run `npm install -g ccusage-recap`, then use `ccusage-recap` without `npx`.
 
@@ -106,7 +106,7 @@ npx ccusage-recap --year 2025 --stdin --json < daily.json
 | Your Evolution   | Monthly totals on one scale. A later peak month is compared with the first active month. Otherwise you see the peak month's share.                                             |
 | Your Companions  | The top four agents by active days and the number of days you used more than one.                                                                                              |
 | Your Personality | Your title and the recorded activity that earned it.                                                                                                                           |
-| Year in Review   | A screenshot-ready card with your peak day, streak, weekly activity and up to three achievements.                                                                              |
+| Year in Review   | A screenshot-ready card with your key figures, activity calendar, monthly tokens, agents and up to three achievements.                                                         |
 
 A day counts once when its combined token total is positive. Each active agent gets credit for that day, so agent counts can overlap. Missing days break streaks. Cache share is the sum of cache reads divided by total tokens. If any active day lacks cache data, the share is unavailable.
 

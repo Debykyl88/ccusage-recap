@@ -1,4 +1,4 @@
-import { scenes } from "./scenes.js";
+import { finalCard, scenes } from "./scenes.js";
 import { at, type Frame, type Viewport } from "./frame.js";
 import type { ActiveReport } from "./report.js";
 
@@ -79,7 +79,7 @@ export function play(report: ActiveReport, display: Display) {
     player.advance((now - previous) / 1000);
     previous = now;
     try {
-      display.draw(player.frame());
+      display.draw(player.done ? finalCard(report) : player.frame());
     } catch (error) {
       stop();
       throw error;

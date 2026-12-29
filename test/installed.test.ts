@@ -321,6 +321,7 @@ test("the archive ships only runtime modules and package metadata", () => {
       "package/package.json",
       ...[
         "awards",
+        "charts",
         "cli",
         "format",
         "frame",

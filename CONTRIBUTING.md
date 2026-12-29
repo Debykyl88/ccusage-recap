@@ -36,7 +36,7 @@ Run `pnpm build` after editing TypeScript. It recreates `dist/` from scratch. To
 | Calendar, streaks, token totals and agent ranking         | `src/report.ts`                                                                               |
 | Title priority, evidence and achievements                 | `src/awards.ts`, `test/title-cases.ts`, [award rules](README.md#personality-and-achievements) |
 | Text output, labels and layout                            | `src/format.ts`, `src/frame.ts`                                                               |
-| Scene rendering and visual expectations                   | `src/scenes.ts`, `test/scenes.test.ts`, `test/golden/`                                        |
+| Scene rendering and visual expectations                   | `src/scenes.ts`, `src/charts.ts`, `test/scenes.test.ts`, `test/golden/`                       |
 | Timing, controls and terminal cleanup                     | `src/playback.ts`, `src/terminal.ts`                                                          |
 | Published files and end-to-end CLI behavior               | `test/installed.test.ts`                                                                      |
 
@@ -76,7 +76,7 @@ The test packs and installs the CLI in a temporary directory. It sets up an isol
 
 Expect about 26 seconds of playback, plus setup time. Your Year in AI counts up to 195 tokens. Your Rhythm highlights March 3–5. Your Evolution shows March and December tied at 90 tokens each. Your Companions ends with Claude in front. Your Personality explains The Agent Whisperer with five distinct agents across six days.
 
-After exit, Year in Review should still fit on screen with the following figures.
+After the last scene, the full Year in Review card replaces it. The card has up to 52 rows and repeats the calendar, monthly tokens and top four agents from the earlier scenes. The test replays the output at 60 rows to check the whole card and at 25 rows to check that it scrolls without duplicates. It should show the following figures.
 
 | 2024 · The Agent Whisperer | Expected result                                                      |
 | -------------------------- | -------------------------------------------------------------------- |
