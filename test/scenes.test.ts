@@ -50,9 +50,9 @@ test("all six scenes replay the prototype with sparse history", () => {
       if (scene.id === "rhythm")
         expect(
           frame
-            .slice(7, 14)
+            .slice(8, 15)
             .flat()
-            .filter(([color, char]) => color === "orange" && char === "█"),
+            .filter(([color, char]) => color === "orange" && char === "◆"),
         ).toHaveLength(suffix ? 0 : 2);
     }
   }
@@ -100,12 +100,10 @@ test("four distinct active days occupy all four intensity bands before the strea
   const rhythm = scenes.find((s) => s.id === "rhythm");
   if (!sample.insights || !rhythm) throw Error("Missing calendar");
   const frame = rhythm.render(sample, 0.4, viewport);
-  expect(
-    frame
-      .slice(7, 11)
-      .map((row) => row[13]?.[1])
-      .join(""),
-  ).toBe("░▒▓█");
+  const days = frame.slice(8, 12).map((row) => row[13]);
+  expect(days.map((cell) => cell?.[1]).join("")).toBe("▪▪▪▪");
+  expect(new Set(days.map((cell) => cell?.[0])).size).toBe(4);
+  expect(frame[16]?.slice(27, 31)).toEqual(days);
 });
 
 test("a partial February reports the two available months and the exact cutoff", () => {

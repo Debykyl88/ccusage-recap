@@ -45,28 +45,29 @@ const intro: Draw = ({ put, mid, type }, report, t) => {
   mid(17, dayCount(Math.round(days * p), true), "mint");
   type(20, cache, 1.85, "muted");
 };
+const volumeColors = ["volumeLow", "volumeMid", "volumeHigh", "volumePeak"] as const;
 const rhythm: Draw = ({ put, mid, type }, report, t) => {
   const { data, streak } = report.json;
   const { timeline, offset } = report.insights;
   mid(4, "DAYS WITH RECORDED ACTIVITY", "text");
   const cutoff = Math.floor(data.length * clamp(t / 2.1));
   for (let r = 0; r < 7; r++)
-    put(7, 7 + r, at("Mon Tue Wed Thu Fri Sat Sun".split(" "), r), "muted");
+    put(7, 8 + r, at("Mon Tue Wed Thu Fri Sat Sun".split(" "), r), "muted");
   timeline.forEach(({ intensity: q, highlight: inStreak, date }, i) => {
     const x = 13 + Math.floor((i + offset) / 7),
-      y = 7 + ((i + offset) % 7);
+      y = 8 + ((i + offset) % 7);
     const v = at(data, i).tokens;
     if (date.endsWith("-01")) put(x, 6, label(date).slice(0, 3), "muted");
-    const highlight = inStreak && t > 2.12;
-    put(
-      x,
-      y,
-      i >= cutoff || !v ? "·" : highlight ? "█" : "░▒▓█".charAt(q),
-      i >= cutoff ? "track" : !v ? "dim" : highlight ? "orange" : i > cutoff - 8 ? "text" : "mint",
-    );
+    // Inset glyphs leave a gap even when the terminal joins adjacent blocks.
+    if (i >= cutoff || !v) put(x, y, "·", i >= cutoff ? "track" : "dim");
+    else if (inStreak && t > 2.12) put(x, y, "◆", "orange");
+    else put(x, y, "▪", at(volumeColors, q));
   });
-  mid(15, "· no record     ░▒▓█ token volume     █ longest streak", "muted");
-  put(49, 15, "█", "orange");
+  put(11, 16, "· no record", "muted");
+  volumeColors.forEach((color, i) => put(27 + i, 16, "▪", color));
+  put(32, 16, "token volume", "muted");
+  put(49, 16, "◆", "orange");
+  put(51, 16, "longest streak", "muted");
   if (t < 2.12) mid(18, dayCount(timeline[cutoff - 1]?.active ?? 0, true), "mint");
   else {
     mid(

@@ -13,6 +13,10 @@ export type Color =
   | "dim"
   | "violet"
   | "track"
+  | "volumeLow"
+  | "volumeMid"
+  | "volumeHigh"
+  | "volumePeak"
   | "gold";
 type Cell = readonly [color: Color, glyph: string];
 const blank: Cell = ["base", " "];

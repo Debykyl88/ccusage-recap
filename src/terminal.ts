@@ -24,13 +24,17 @@ function foreground(hex: string) {
 }
 const colors: Record<Color, string> = {
   base: foreground("afbcd1"),
-  text: foreground("f2f6ff"),
+  text: "\x1b[39m", // Use the terminal’s foreground on both light and dark themes.
   orange: foreground("ff995f"),
   mint: foreground("6ce8c0"),
   muted: foreground("889abb"),
   dim: foreground("637491"),
   violet: foreground("b39aff"),
   track: foreground("35435b"),
+  volumeLow: foreground("829da6"),
+  volumeMid: foreground("4598bd"),
+  volumeHigh: foreground("10afa1"),
+  volumePeak: foreground("28d482"),
   gold: foreground("ffce81"),
 };
 function draw(frame: Frame) {
