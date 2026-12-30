@@ -3,7 +3,7 @@ import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
 import { isAbsolute, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { readFileSync } from "node:fs";
+import { buffer } from "node:stream/consumers";
 
 import type { Period, DailyRecord } from "./report.js";
 export class InputError extends Error {}
@@ -34,7 +34,8 @@ function stopScan(child: ChildProcess) {
 }
 
 export async function readDaily(stdin: boolean, period: Period) {
-  return parseDaily(stdin ? readFileSync(0, "utf8") : await localDaily(period), period);
+  const raw = stdin ? (await buffer(process.stdin)).toString("utf8") : await localDaily(period);
+  return parseDaily(raw, period);
 }
 
 async function scanCommand(argv: string[]) {
