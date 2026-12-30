@@ -2,6 +2,8 @@
 
 **Your year with AI coding agents, in the terminal.** Replay your activity day by day, see which agents you used most, and get a final card you can screenshot.
 
+Thanks to [@ryoppippi](https://github.com/ryoppippi) for building [ccusage](https://github.com/ccusage/ccusage), which powers this recap.
+
 ```sh
 npx ccusage-recap
 ```
