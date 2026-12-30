@@ -40,6 +40,20 @@ Run `pnpm build` after editing TypeScript. It recreates `dist/` from scratch. To
 | Timing, controls and terminal cleanup                     | `src/playback.ts`, `src/terminal.ts`                                                                              |
 | Published files and end-to-end CLI behavior               | `test/installed.test.ts`                                                                                          |
 
+## Update the award reference
+
+Edit the rule in `src/awards/` and keep its `description` in sync with the condition. The ID is the rule key. Set `personality` to `false` for an achievement-only rule. Register new rules in the priority list in `src/awards/catalog.ts` and add synthetic coverage in `test/awards.test.ts`.
+
+Run these commands from the repository root with Node.js 26.
+
+```sh
+pnpm docs:awards
+pnpm docs:awards:check
+pnpm exec vitest run test/awards.test.ts test/award-docs.test.ts
+```
+
+Commit the regenerated README with the rule changes. The generator reads the source catalog and replaces only the text between `<!-- awards:start -->` and `<!-- awards:end -->`. The check reads the same source without writing files. A generated checksum flags changes to rule predicates and categories. Review the descriptions yourself, including changes to shared calculations in `patterns.ts`. The check cannot tell whether prose accurately describes a calculation. It runs in full CI and release verification. Run it locally for documentation-only changes because those skip the verification jobs.
+
 ## Test a change
 
 Start with the test closest to your change. For user-visible behavior, cover the installed command with synthetic input and assert what a user or script receives.
@@ -96,11 +110,18 @@ The five-source test checks for synthetic prompts, paths, project names and cost
 
 </details>
 
+## Check the final card
+
+Run `pnpm exec vitest run test/scenes.test.ts -t "growing the terminal"` for the seven-agent case and `pnpm exec vitest run test/installed.test.ts -t "paused summary|expanded card"` for installed terminal checks. Leave one row for the trailing newline. For a recap with three highlights and seven agents, compare 76 columns at 25, 32, 33, 41, 42, 55 and 56 rows against the [README example](README.md#what-fits-on-the-final-card). Check the last agent and footer with scrollback disabled.
+
+For demo updates, record separate runs from an installed tarball with isolated synthetic logs. Label any edited timing or comparisons and check every frame for private content. See the [glossary](GLOSSARY.md) and [scan lifecycle decision](docs/adr/0001-cross-platform-scan-lifecycle.md).
+
 ## Before opening a pull request
 
 ```sh
 pnpm typecheck
 pnpm lint
+pnpm docs:awards:check
 pnpm format:check
 pnpm exec oxfmt --check CONTRIBUTING.md
 pnpm build
