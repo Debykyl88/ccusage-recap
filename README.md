@@ -1,5 +1,7 @@
 # ccusage-recap
 
+[![Snyk security](https://snyk.io/package/npm/ccusage-recap/badge.svg)](https://snyk.io/package/npm/ccusage-recap)
+
 **Your year with AI coding agents, in the terminal.** Replay your activity day by day, see which agents you used most, and get a final card you can screenshot.
 
 Thanks to [@ryoppippi](https://github.com/ryoppippi) for building [ccusage](https://github.com/ccusage/ccusage), which powers this recap.
@@ -8,9 +10,9 @@ Thanks to [@ryoppippi](https://github.com/ryoppippi) for building [ccusage](http
 npx ccusage-recap
 ```
 
-![Six terminal scenes showing an activity calendar, monthly token usage, agent rankings and a final card for The Orchestrator](docs/assets/recap.gif)
+![A scan indicator followed by six terminal scenes, a two-page ranking of seven coding agents and an expanded year-in-review card](docs/assets/recap.gif)
 
-_Accelerated demo with synthetic Claude Code, Codex and Amp logs. The full animation takes about 26 seconds._
+_Accelerated demo with synthetic logs from seven agents. The scan is deliberately slowed to show the indicator. Playback takes about 28 seconds at normal speed._
 
 [Quick start](#quick-start) · [CLI options](#cli-options) · [How to read the recap](#how-to-read-the-recap) · [Awards](#personality-and-achievements) · [Troubleshooting](#troubleshooting) · [Contributing](CONTRIBUTING.md)
 
@@ -26,7 +28,11 @@ npx ccusage-recap
 npx ccusage-recap --year 2025
 ```
 
-For animation, open a true-color terminal at least **76 columns × 25 rows**. Press **Space** to pause or resume, **← / →** to change scenes, or **Q** to quit. Let the recap finish to leave the final card on screen. If the window is tall enough, the card expands to include the calendar, monthly tokens and agents. A window of **53 rows** fits every expanded card, and shorter cards can fit in fewer rows. Otherwise the compact summary stays on screen.
+For animation, open a true-color terminal at least **76 columns × 25 rows**. A spinner appears after 300 ms if the local scan is still running and stderr is attached to a terminal. Press **Space** to pause or resume playback, **← / →** to change scenes, or **Q** to quit.
+
+**Your Companions** shows every agent with recorded activity, including OpenCode, Pi and DeepSeek Harness when present. For more than five agents, the final ranking advances automatically in groups of five. Each additional page adds 1.5 seconds to the recap. Use `--static` to read the full ranking at once.
+
+Let the recap finish to leave a screenshot-ready summary on screen. If the calendar, monthly totals and full agent list fit, the final card expands automatically. With three achievements, four agents need **53 rows** and seven agents need **56 rows**. Smaller windows keep the compact summary.
 
 Prefer a global install? Run `npm install -g ccusage-recap`, then use `ccusage-recap` without `npx`.
 
@@ -50,7 +56,7 @@ npx ccusage-recap --year 2025 --json > recap-2025.json
 jq '{year, title, days, total, highlights}' recap-2025.json
 ```
 
-The report includes agents ranked by active days in `ranking`, twelve monthly token totals in `sums`, and daily activity in `data`. For the current year, `data` ends today. Other years run through December 31.
+The scan indicator stays off for scripts, `--stdin`, `--static` and `--json`. The report includes agents ranked by active days in `ranking`, twelve monthly token totals in `sums`, and daily activity in `data`. For the current year, `data` ends today. Other years run through December 31.
 
 ### Try it without local logs
 
@@ -106,9 +112,9 @@ npx ccusage-recap --year 2025 --stdin --json < daily.json
 | Your Year in AI  | Total tokens, active days and the share of tokens read from cache.                                                                                                             |
 | Your Rhythm      | A Monday-first calendar. Squares show four levels of token volume. Orange diamonds mark your longest streak. Dots mark days without records, and faint dots mark future dates. |
 | Your Evolution   | Monthly totals on one scale. A later peak month is compared with the first active month. Otherwise you see the peak month's share.                                             |
-| Your Companions  | The top four agents by active days and the number of days you used more than one.                                                                                              |
+| Your Companions  | All active agents ranked by active days and the number of days you used more than one.                                                                                         |
 | Your Personality | Your title and the recorded activity that earned it.                                                                                                                           |
-| Year in Review   | A screenshot-ready card with your key figures and up to three achievements. Tall windows add the activity calendar, monthly tokens and agents.                                 |
+| Year in Review   | A screenshot-ready card with your key figures and up to three achievements. Tall windows add the activity calendar, monthly tokens and the full ranking.                       |
 
 A day counts once when its combined token total is positive. Each active agent gets credit for that day, so agent counts can overlap. Missing days break streaks. Cache share is the sum of cache reads divided by total tokens. If any active day lacks cache data, the share is unavailable.
 
